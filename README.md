@@ -1,6 +1,6 @@
 # SeviTools
 
-A static React/TypeScript/Vite PWA for local image, video, and audio work in the browser. There is no processing backend, media upload, telemetry, or cloud inference.
+A browser-local workbench for image, video, and audio editing, with optional user-triggered local AI. Built as a static React, TypeScript, and Vite PWA. Media processing and inference run on your device, not on an application server.
 
 **Status: not complete for the full accepted scope.** The editor foundation and four limited local AI integrations are available; many requested tools are still partial, missing, or blocked. See the [feature acceptance matrix](docs/FEATURE_MATRIX.md), [AI research and limits](docs/AI_RESEARCH.md), and [validation report](VALIDATION.md). Do not treat shared editor controls or catalog labels as proof that a standalone tool is finished.
 
@@ -22,9 +22,11 @@ npm run preview -- --port 4174 --strictPort
 
 Open `http://127.0.0.1:4174`. No public deployment is performed. `dist/` is a static build, not a processing server. The service worker requires a secure context (HTTPS or localhost). WebCodecs, Canvas, Web Audio, Workers, OPFS, codecs, and formats depend on browser support. Export options are gated by runtime codec checks.
 
-## Static hosting and source-only Git scope
+## Netlify and source-only Git scope
 
-For Netlify, use `npm run build` and publish `dist/`. No backend or secret environment variables are required. Serve over HTTPS. The build copies local fonts, model attribution and license texts, but excludes locally downloaded model/runtime binaries. Model buttons fetch pinned public sources with CORS; those hosts see normal download connection metadata, not media or project contents. Availability depends on the upstream hosts. After a verified download, inference can run offline until browser storage is cleared or evicted.
+This repository is ready to connect to Netlify. The included `netlify.toml` sets Node.js 24, runs `npm run build`, and publishes `dist/`. No backend or secret environment variables are required. Connect the GitHub repository in Netlify to enable deploys on pushes, then serve the site over HTTPS. No deployment is performed by these setup instructions.
+
+The build copies local fonts, model attribution, and license texts, but excludes locally downloaded model/runtime binaries. Optional model downloads use pinned public HTTPS sources after a user action; those hosts see normal download connection metadata, not media or project contents. Availability depends on the upstream hosts. After a verified download, inference can run offline until browser storage is cleared or evicted.
 
 Git excludes dependencies, builds, model/runtime downloads, generated exports, screenshots and local research/cache files. Small test inputs remain versioned so a fresh checkout can run the documented checks. `validation/` reports referenced below are retained local evidence, not all included in a source-only checkout.
 

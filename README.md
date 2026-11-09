@@ -2,7 +2,7 @@
 
 A browser-local workbench for image, video, and audio editing, with optional user-triggered local AI. Built as a static React, TypeScript, and Vite PWA. Media processing and inference run on your device, not on an application server.
 
-**Status: not complete for the full accepted scope.** The editor foundation and four limited local AI integrations are available; many requested tools are still partial, missing, or blocked. See the [feature acceptance matrix](docs/FEATURE_MATRIX.md), [AI research and limits](docs/AI_RESEARCH.md), and [validation report](VALIDATION.md). Do not treat shared editor controls or catalog labels as proof that a standalone tool is finished.
+**Status: work in progress.** The editor foundation and four limited local AI integrations are available; many requested tools are still partial, missing, or blocked. Do not treat shared editor controls or catalog labels as proof that a standalone tool is finished.
 
 ## Run locally
 
@@ -24,11 +24,31 @@ Open `http://127.0.0.1:4174`. No public deployment is performed. `dist/` is a st
 
 ## Netlify and source-only Git scope
 
-This repository is ready to connect to Netlify. The included `netlify.toml` sets Node.js 24, runs `npm run build`, and publishes `dist/`. No backend or secret environment variables are required. Connect the GitHub repository in Netlify to enable deploys on pushes, then serve the site over HTTPS. No deployment is performed by these setup instructions.
+The included `netlify.toml` sets Node.js 24, runs `npm run build`, and publishes `dist/`. No backend or secret environment variables are required. In Netlify, import the private `SevikoA3/SeviTools` GitHub repository and deploy the `main` branch. Netlify will build and publish on subsequent pushes. HTTPS is required for service-worker features.
 
-The build copies local fonts, model attribution, and license texts, but excludes locally downloaded model/runtime binaries. Optional model downloads use pinned public HTTPS sources after a user action; those hosts see normal download connection metadata, not media or project contents. Availability depends on the upstream hosts. After a verified download, inference can run offline until browser storage is cleared or evicted.
+### Use `tools.seviko.my.id`
 
-Git excludes dependencies, builds, model/runtime downloads, generated exports, screenshots and local research/cache files. Small test inputs remain versioned so a fresh checkout can run the documented checks. `validation/` reports referenced below are retained local evidence, not all included in a source-only checkout.
+If Cloudflare manages DNS for `seviko.my.id`, point this subdomain directly to Netlify. A Netlify-hosted site does **not** need a Cloudflare Tunnel route to `localhost`; keep Tunnel routes for services that actually run on your machine.
+
+1. In the Netlify project, open **Domain management → Production domains → Add a domain**, then add `tools.seviko.my.id`.
+2. Netlify will display the DNS target for this domain. Copy the exact target shown for your site. For a standard Netlify site this is its unique `<site-name>.netlify.app` hostname.
+3. In Cloudflare, open **seviko.my.id → DNS → Records** and add a record:
+
+   | Type  | Name    | Target                                                        | Proxy status              |
+   | ----- | ------- | ------------------------------------------------------------- | ------------------------- |
+   | CNAME | `tools` | The target Netlify showed (usually `<site-name>.netlify.app`) | **DNS only** (gray cloud) |
+
+   Remove or replace any existing `tools` record that conflicts. Do not use the Tunnel's `<UUID>.cfargotunnel.com` target for this site.
+
+4. Wait for DNS propagation, then check the custom-domain status in Netlify. Let Netlify provision HTTPS before opening `https://tools.seviko.my.id`.
+
+Leave the record **DNS only** for the simplest supported setup: Cloudflare manages DNS and Netlify serves the site and certificate. Netlify recommends avoiding another CDN proxy in front of its CDN. Leave unrelated Tunnel routes, nameservers and DNS/email records unchanged. See [Netlify's external DNS guide](https://docs.netlify.com/manage/domains/configure-domains/configure-external-dns/) and [Cloudflare's subdomain DNS guide](https://developers.cloudflare.com/dns/manage-dns-records/how-to/create-subdomain/).
+
+If Netlify shows a different or pending DNS target, follow the value and verification guidance in the Netlify domain panel rather than guessing. DNS edits and domain ownership are not performed by this README.
+
+The build copies local fonts, third-party notices, model attribution, and license texts, but excludes locally downloaded model/runtime binaries. Optional model downloads use pinned public HTTPS sources after a user action; those hosts see normal download connection metadata, not media or project contents. Availability depends on the upstream hosts. After a verified download, inference can run offline until browser storage is cleared or evicted.
+
+Git excludes dependencies, builds, model/runtime downloads, generated exports, screenshots and local research/cache files. Small test inputs remain versioned so a fresh checkout can run the documented checks. The only versioned Markdown files are this root README, `THIRD_PARTY_NOTICES.md` (required by the build), and the four `public/models/{birefnet,gtcrn,mirage,selfie}/README.md` attribution files linked by the UI and copied to `dist/models/`. Agent instructions, design documents, research notes and validation reports remain local and are not restored to GitHub. These required files stay in Markdown format.
 
 ## Current editor foundation
 
@@ -53,9 +73,9 @@ The editor offers four integrations after explicit model download:
 - **BiRefNet:** general background removal using a 512-pixel CPU/WASM path; fixture coverage is limited, and the model/runtime are large.
 - **GTCRN:** speech denoising through a 16 kHz mono pipeline; not full-band music restoration or vocal separation.
 
-Downloads are user-triggered, pinned to public HTTPS artifact URLs, hash-checked, separate from the application shell, and removable. Attribution and license files are copied to the build; model/runtime binaries are not committed or precached. The integrations have limited fixture-based validation, not a guarantee for every image, voice, device, or browser. See [AI research and model limits](docs/AI_RESEARCH.md) and each model's provenance README under `public/models/`.
+Downloads are user-triggered, pinned to public HTTPS artifact URLs, hash-checked, separate from the application shell, and removable. Attribution and license files are copied to the build; model/runtime binaries are not committed or precached. The integrations have limited fixture-based validation, not a guarantee for every image, voice, device, or browser. See [third-party notices](THIRD_PARTY_NOTICES.md) and the provenance and limits for [Mirage](public/models/mirage/README.md), [SelfieSegmenter](public/models/selfie/README.md), [BiRefNet](public/models/birefnet/README.md), and [GTCRN](public/models/gtcrn/README.md).
 
-Blocked experiments are hidden from the public catalog and AI status page; their reasons remain in the internal registry and [feature matrix](docs/FEATURE_MATRIX.md). Real-ESRGAN upscaling and stem separation are not implemented. YouTube downloading has no established compliant browser-local route; no server/proxy or bypass is added. **Audio transcription, subtitle generation, and automatic video subtitles are requested but not implemented.** A fully local runtime, language/timestamp quality, model provenance, and resource limits must be validated before exposing them.
+Blocked experiments are hidden from the public catalog and AI status page; their reasons remain in the internal feature registry. Real-ESRGAN upscaling and stem separation are not implemented. YouTube downloading has no established compliant browser-local route; no server/proxy or bypass is added. **Audio transcription, subtitle generation, and automatic video subtitles are requested but not implemented.** A fully local runtime, language/timestamp quality, model provenance, and resource limits must be validated before exposing them.
 
 Initial safeguards: 256 MiB per file, 16 megapixels per image, 180 seconds per source, 96 MiB total decoded PCM, 12 assets, and 24 clips. **These are guardrails, not proof that every worst-case combination runs smoothly on all hardware.** Keep original files and inspect exports before relying on them.
 
@@ -92,10 +112,8 @@ python3 scripts/check-audio-overlap.py --video
 
 `node scripts/measure-resources.mjs` uses the preview on port 4175 (or `RESOURCE_URL`) and a fresh Chrome process per scenario. Combined RSS is not an exact peak-memory measurement or a phone benchmark. `scripts/check-mirage.mjs` is an isolated probe of pinned files in `validation/models/mirage/`, not a replacement for editor integration tests.
 
-Screenshots and validation reports are in `validation/`. Automated tests do not replace manual accessibility review, screen-reader testing, browser zoom checks, or tests on physical phones.
+Screenshots and validation reports remain local under `validation/` and are not tracked in GitHub. Small AI reference inputs are included for reproducible checks; their attribution is in [third-party notices](THIRD_PARTY_NOTICES.md#validation-fixtures). Automated tests do not replace manual accessibility review, screen-reader testing, browser zoom checks, or tests on physical phones.
 
-## Design and licenses
+## Licenses
 
-- [Design system](DESIGN.md), [editor magnet](docs/EDITOR_MAGNET.md), and [visual QA](docs/VISUAL_QA.md).
-- [Global UI/UX skill](docs/GLOBAL_UI_UX_SKILL.md) and repository agent instructions in `AGENTS.md`.
-- Application source is [MIT](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md); dependency/font license texts are copied into `dist/` during build.
+- Application source is [MIT](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md) and the model provenance READMEs under `public/models/`; dependency/font license texts are copied into `dist/licenses/` during build.

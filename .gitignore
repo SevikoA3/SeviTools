@@ -10,10 +10,15 @@ playwright-report/
 # graft's local graph cache — regenerable, not committed (run `graft build`).
 /graft/
 
-# Keep only the root project README in the hosted source repository.
+# Keep only the root README, build-required notices and model attribution Markdown.
 *.md
 *.mdx
 !/README.md
+!/THIRD_PARTY_NOTICES.md
+!/public/models/birefnet/README.md
+!/public/models/gtcrn/README.md
+!/public/models/mirage/README.md
+!/public/models/selfie/README.md
 
 # Optional downloaded models/runtimes stay local; retain attribution and licenses.
 /public/models/**/*.wasm

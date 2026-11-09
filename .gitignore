@@ -10,11 +10,10 @@ playwright-report/
 # graft's local graph cache — regenerable, not committed (run `graft build`).
 /graft/
 
-# Personal agent workflow notes; keep local, not in the hosted project.
-/AGENTS.md
-/docs/FEATURE_GAP_AUDIT.md
-/docs/GLOBAL_UI_UX_SKILL.md
-/docs/NEXT_EDITOR_PLAN.md
+# Keep only the root project README in the hosted source repository.
+*.md
+*.mdx
+!/README.md
 
 # Optional downloaded models/runtimes stay local; retain attribution and licenses.
 /public/models/**/*.wasm
@@ -38,7 +37,6 @@ playwright-report/
 /validation/*
 !/validation/models/
 /validation/models/*
-!/validation/models/README.md
 !/validation/models/mirage/
 /validation/models/mirage/*
 !/validation/models/mirage/coffee.png

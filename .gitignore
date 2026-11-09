@@ -1,0 +1,44 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+.DS_Store
+.env
+.env.*
+!.env.example
+
+# graft's local graph cache — regenerable, not committed (run `graft build`).
+/graft/
+
+# Optional downloaded models/runtimes stay local; retain attribution and licenses.
+/public/models/**/*.wasm
+/public/models/**/*.onnx
+/public/models/**/*.cact
+/public/models/**/*.tflite
+/public/models/**/*.data
+/public/models/**/*.js
+/public/models/**/*.mjs
+/public/models/**/*.cjs
+/public/models/graft/
+
+# Generated browser outputs, preserving only small source inputs.
+/tests/fixtures/*
+!/tests/fixtures/image.png
+!/tests/fixtures/video.mp4
+!/tests/fixtures/voice.wav
+
+# Research binaries, screenshots, recordings, logs and resource outputs are local.
+# Keep the independently checked AI test inputs and their attribution.
+/validation/*
+!/validation/models/
+/validation/models/*
+!/validation/models/README.md
+!/validation/models/mirage/
+/validation/models/mirage/*
+!/validation/models/mirage/coffee.png
+!/validation/models/mirage/astronaut.png
+!/validation/models/gtcrn/
+/validation/models/gtcrn/*
+!/validation/models/gtcrn/noisy.wav
+!/validation/models/gtcrn/clean.f32
+!/validation/models/gtcrn/noisy.f32

@@ -1,0 +1,1 @@
+{"name":"SeviTools","short_name":"SeviTools","description":"Browser-local media workbench","start_url":"./","scope":"./","display":"standalone","background_color":"#eef0f3","theme_color":"#eef0f3","icons":[{"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]}

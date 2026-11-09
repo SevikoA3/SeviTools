@@ -96,6 +96,8 @@ import SelfiePanel from "./SelfiePanel";
 import SpeechPanel from "./SpeechPanel";
 import TimecodeField from "./TimecodeField";
 import { cropToAspect } from "../core/image-crop";
+import { applyAudioRange, type AudioRangeAction } from "../core/audio-range";
+import AudioWaveform, { type AudioSelection } from "./AudioWaveform";
 
 const resizeHandles: {
   handle: ResizeHandle;
@@ -136,7 +138,8 @@ export default function Editor({
   const [assetVersion, setAssetVersion] = useState(0),
     [selected, setSelected] = useState<string>(),
     [time, setTime] = useState(0),
-    [playing, setPlaying] = useState(false);
+    [playing, setPlaying] = useState(false),
+    [preparingAudio, setPreparingAudio] = useState(false);
   const [status, setStatus] = useState(
       "Open a local file to begin. The original source will not be overwritten.",
     ),
@@ -277,6 +280,18 @@ export default function Editor({
   }, []);
   const clip = project.clips.find((c) => c.id === selected),
     loaded = clip ? assets.current.get(clip.assetId) : undefined;
+  const [audioSelection, setAudioSelection] = useState<
+    AudioSelection & { key: string }
+  >();
+  const [audioRangeAction, setAudioRangeAction] =
+    useState<AudioRangeAction>("keep");
+  const audioSelectionKey = `${clip?.id}:${clip?.in}:${clip?.out}`;
+  const selection: AudioSelection =
+    audioSelection?.key === audioSelectionKey
+      ? audioSelection
+      : { start: clip?.in ?? 0, end: clip?.out ?? 0 };
+  const changeAudioSelection = (next: AudioSelection) =>
+    setAudioSelection({ ...next, key: audioSelectionKey });
   const cropPresetDraft = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (!clip || !loaded || clip.kind !== "image") {
@@ -343,9 +358,12 @@ export default function Editor({
     updatePreviewZoom(Math.min(4, Math.max(0.1, Math.round(value) / 100)));
   };
   useEffect(() => {
-    if (selected && !project.clips.some((c) => c.id === selected))
+    if (
+      (selected || kind === "audio") &&
+      !project.clips.some((c) => c.id === selected)
+    )
       setSelected(project.clips[0]?.id);
-  }, [project, selected]);
+  }, [project, selected, kind]);
   const announce = (message: string, isError = false) => {
     setStatus(message);
     setError(isError);
@@ -353,6 +371,7 @@ export default function Editor({
   const pause = useCallback(() => {
     clock.current.pause();
     setPlaying(false);
+    setPreparingAudio(false);
   }, []);
   const commit = useCallback(
     (next: Project) => {
@@ -363,6 +382,24 @@ export default function Editor({
   );
   const update = (patch: Partial<Clip>) => {
     if (clip) commit(editClip(project, clip.id, patch));
+  };
+  const applySelection = () => {
+    if (!clip) return;
+    const next = applyAudioRange(
+      project,
+      clip.id,
+      selection.start,
+      selection.end,
+      audioRangeAction,
+    );
+    if (next === project) return;
+    commit(next);
+    setTime(Math.min(clip.start, duration(next)));
+    announce(
+      audioRangeAction === "keep"
+        ? "Selection extracted in this clip. Other clips are unchanged. Undo is available."
+        : "Selection deleted and the gap closed inside this clip. Other clips are unchanged. Undo is available.",
+    );
   };
   const updateImageCrop = (crop: Clip["crop"]) => {
     if (!clip || !loaded || clip.kind !== "image") return;
@@ -731,19 +768,35 @@ export default function Editor({
     }
   }
   async function togglePlay() {
-    if (playing) {
+    if (playing || preparingAudio) {
       pause();
+      if (preparingAudio)
+        announce("Audio preparation cancelled. Your edits are unchanged.");
       return;
     }
     try {
       const from = time >= duration(project) ? 0 : time;
-      await clock.current.play(project, assets.current, from, () =>
-        setPlaying(false),
+      const started = await clock.current.play(
+        project,
+        assets.current,
+        from,
+        () => setPlaying(false),
+        (progress) => {
+          setPreparingAudio(true);
+          announce(
+            `Preparing pitch preview locally · ${Math.round(progress * 100)}%. You can cancel preparation.`,
+          );
+        },
       );
-      setPlaying(true);
+      if (started) {
+        setPreparingAudio(false);
+        setPlaying(true);
+        announce("Playing audio preview locally.");
+      }
     } catch {
+      setPreparingAudio(false);
       announce(
-        "AudioContext could not start. Enable browser audio and try again.",
+        "Audio preview could not start. Check browser audio and local WebAssembly support, then try again.",
         true,
       );
     }
@@ -754,10 +807,20 @@ export default function Editor({
     clock.current.seek(t);
     setTime(t);
     if (wasPlaying) {
-      await clock.current.play(project, assets.current, t, () =>
-        setPlaying(false),
+      const started = await clock.current.play(
+        project,
+        assets.current,
+        t,
+        () => setPlaying(false),
+        (progress) => {
+          setPreparingAudio(true);
+          announce(
+            `Preparing pitch preview locally · ${Math.round(progress * 100)}%. You can cancel preparation.`,
+          );
+        },
       );
-      setPlaying(true);
+      setPreparingAudio(false);
+      if (started) setPlaying(true);
     }
   }
   async function exportImage(extract = false) {
@@ -1334,9 +1397,11 @@ export default function Editor({
         >
           <header className="panel-head">
             <span>
-              Preview{" "}
+              {kind === "audio" ? "Audio waveform" : "Preview"}{" "}
               <small>
-                {project.width} × {project.height} px
+                {kind === "audio"
+                  ? "Full source · select a range"
+                  : `${project.width} × ${project.height} px`}
               </small>
             </span>
             {kind !== "audio" || project.clips.length > 0 ? (
@@ -1348,7 +1413,11 @@ export default function Editor({
                 <Button
                   variant="ghost"
                   aria-label="Zoom out preview"
-                  title="Zoom out preview; export dimensions do not change"
+                  title={
+                    kind === "audio"
+                      ? "Zoom out waveform; audio is unchanged"
+                      : "Zoom out preview; export dimensions do not change"
+                  }
                   disabled={!project.clips.length || previewZoom <= 0.1}
                   onClick={() =>
                     updatePreviewZoom((z) => Math.max(0.1, z / 1.5))
@@ -1395,7 +1464,11 @@ export default function Editor({
                 <Button
                   variant="ghost"
                   aria-label="Zoom in preview"
-                  title="Zoom in preview; export dimensions do not change"
+                  title={
+                    kind === "audio"
+                      ? "Zoom in waveform; audio is unchanged"
+                      : "Zoom in preview; export dimensions do not change"
+                  }
                   disabled={!project.clips.length || previewZoom >= 4}
                   onClick={() => updatePreviewZoom((z) => Math.min(4, z * 1.5))}
                 >
@@ -1408,7 +1481,7 @@ export default function Editor({
           </header>
           <div
             ref={previewStage}
-            className={`preview-stage ${project.clips.length ? "has-media" : ""}`}
+            className={`preview-stage ${kind === "audio" ? "audio-stage" : ""} ${project.clips.length ? "has-media" : ""}`}
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => {
               e.preventDefault();
@@ -1444,15 +1517,22 @@ export default function Editor({
                 </small>
               </div>
             ) : kind === "audio" ? (
-              <div
-                className="audio-preview"
-                style={{ width: `${stageWidth * previewZoom}px` }}
-              >
-                <Waveform loaded={loaded} />
-                <div className="mono">
-                  {time.toFixed(3)} / {duration(project).toFixed(3)} s
-                </div>
-              </div>
+              clip && loaded ? (
+                <AudioWaveform
+                  key={audioSelectionKey}
+                  loaded={loaded}
+                  clip={clip}
+                  selection={selection}
+                  time={time}
+                  width={stageWidth * previewZoom}
+                  disabled={busy}
+                  onChange={changeAudioSelection}
+                />
+              ) : (
+                <p className="muted-text">
+                  Select an audio clip in the timeline to edit its range.
+                </p>
+              )
             ) : (
               <div
                 className={`preview-workspace ${isFitPreview ? "is-fit" : ""}`}
@@ -1727,12 +1807,28 @@ export default function Editor({
               <>
                 <Button
                   className="icon-button"
-                  aria-label={playing ? "Pause" : "Play"}
-                  title={playing ? "Pause (Space)" : "Play (Space)"}
+                  aria-label={
+                    preparingAudio
+                      ? "Cancel audio preparation"
+                      : playing
+                        ? "Pause"
+                        : "Play"
+                  }
+                  title={
+                    preparingAudio
+                      ? "Cancel audio preparation"
+                      : playing
+                        ? "Pause (Space)"
+                        : "Play (Space)"
+                  }
                   disabled={!project.clips.length || busy}
                   onClick={() => void togglePlay()}
                 >
-                  {playing ? <Pause size={17} /> : <Play size={17} />}
+                  {playing || preparingAudio ? (
+                    <Pause size={17} />
+                  ) : (
+                    <Play size={17} />
+                  )}
                 </Button>
                 <TimecodeField
                   value={time}
@@ -1806,7 +1902,7 @@ export default function Editor({
           <header className="panel-head">
             <span>
               <SlidersHorizontal size={16} />
-              Inspector
+              {kind === "audio" ? "Audio controls" : "Inspector"}
             </span>
             <span className="mono">{clip?.kind.toUpperCase() ?? "—"}</span>
           </header>
@@ -1895,6 +1991,91 @@ export default function Editor({
                 <>
                   {clip ? (
                     <>
+                      {kind === "audio" && (
+                        <section
+                          className="audio-range-controls"
+                          aria-label="Audio selection"
+                        >
+                          <h3>Range selection</h3>
+                          <SegmentedControl
+                            label="Selection action"
+                            items={[
+                              { value: "keep", label: "Extract selection" },
+                              { value: "delete", label: "Delete selection" },
+                            ]}
+                            value={audioRangeAction}
+                            onChange={(value) =>
+                              setAudioRangeAction(value as AudioRangeAction)
+                            }
+                          />
+                          <div className="field-grid">
+                            <NumberField
+                              label="Selection start (s)"
+                              value={selection.start}
+                              min={clip.in}
+                              max={
+                                selection.end -
+                                Math.min(0.01, clip.out - clip.in)
+                              }
+                              step={0.01}
+                              onChange={(start) =>
+                                changeAudioSelection({ ...selection, start })
+                              }
+                            />
+                            <NumberField
+                              label="Selection end (s)"
+                              value={selection.end}
+                              min={
+                                selection.start +
+                                Math.min(0.01, clip.out - clip.in)
+                              }
+                              max={clip.out}
+                              step={0.01}
+                              onChange={(end) =>
+                                changeAudioSelection({ ...selection, end })
+                              }
+                            />
+                          </div>
+                          <Button
+                            onClick={() =>
+                              void seek(clip.start + selection.start - clip.in)
+                            }
+                          >
+                            Go to selection start
+                          </Button>
+                          <p className="small muted-text">
+                            {audioRangeAction === "keep"
+                              ? "Keep only this range in the selected clip, at its current timeline start."
+                              : "Remove this range and join the remaining parts of this clip. Other clips do not move."}
+                          </p>
+                          <Button
+                            variant={
+                              audioRangeAction === "delete"
+                                ? "danger"
+                                : "primary"
+                            }
+                            disabled={
+                              !!clip.link ||
+                              (audioRangeAction === "keep" &&
+                                selection.start === clip.in &&
+                                selection.end === clip.out) ||
+                              (audioRangeAction === "delete" &&
+                                selection.start > clip.in &&
+                                selection.end < clip.out &&
+                                project.clips.length >= LIMITS.clips)
+                            }
+                            onClick={applySelection}
+                          >
+                            Apply selection
+                          </Button>
+                          {project.clips.length >= LIMITS.clips && (
+                            <p className="small muted-text">
+                              Middle deletion needs an extra clip slot. The
+                              limit is 24 clips.
+                            </p>
+                          )}
+                        </section>
+                      )}
                       {clip.kind !== "audio" && (
                         <>
                           <h3>Free transform</h3>
@@ -2158,6 +2339,50 @@ export default function Editor({
                           </div>
                           {clip.kind === "audio" && (
                             <>
+                              <h3>Pitch</h3>
+                              <div className="field-grid">
+                                <NumberField
+                                  label="Pitch (semitones)"
+                                  min={-24}
+                                  max={24}
+                                  step={1}
+                                  value={clip.pitchSemitones ?? 0}
+                                  onChange={(pitchSemitones) =>
+                                    update({
+                                      pitchSemitones:
+                                        Math.round(pitchSemitones),
+                                    })
+                                  }
+                                />
+                                <NumberField
+                                  label="Fine pitch (cents)"
+                                  min={-100}
+                                  max={100}
+                                  step={1}
+                                  value={clip.pitchCents ?? 0}
+                                  onChange={(pitchCents) =>
+                                    update({
+                                      pitchCents: Math.round(pitchCents),
+                                    })
+                                  }
+                                />
+                              </div>
+                              <p className="small muted-text">
+                                100 cents = 1 semitone. Tempo and duration stay
+                                unchanged. Applies to this clip in preview and
+                                export. Pitch preview is prepared locally before
+                                playback; extreme shifts may sound processed.
+                              </p>
+                              <Button
+                                disabled={
+                                  !(clip.pitchSemitones || clip.pitchCents)
+                                }
+                                onClick={() =>
+                                  update({ pitchSemitones: 0, pitchCents: 0 })
+                                }
+                              >
+                                Reset pitch
+                              </Button>
                               <h3>Audio mix</h3>
                               <RangeField
                                 label="Volume"
@@ -2203,59 +2428,68 @@ export default function Editor({
                 </>
               ) : (
                 <>
-                  <h3>Output canvas</h3>
-                  <div className="field-grid">
-                    <NumberField
-                      label="Output width (px)"
-                      value={project.width}
-                      min={2}
-                      max={
-                        kind === "video"
-                          ? Math.max(1920, primarySource?.width ?? 0)
-                          : 8192
-                      }
-                      step={kind === "video" ? 2 : 1}
-                      onChange={(v) =>
-                        commit({
-                          ...project,
-                          width:
-                            Math.round(v / (kind === "video" ? 2 : 1)) *
-                            (kind === "video" ? 2 : 1),
-                        })
-                      }
-                    />
-                    <NumberField
-                      label="Output height (px)"
-                      value={project.height}
-                      min={2}
-                      max={
-                        kind === "video"
-                          ? Math.max(1080, primarySource?.height ?? 0)
-                          : 8192
-                      }
-                      step={kind === "video" ? 2 : 1}
-                      onChange={(v) =>
-                        commit({
-                          ...project,
-                          height:
-                            Math.round(v / (kind === "video" ? 2 : 1)) *
-                            (kind === "video" ? 2 : 1),
-                        })
-                      }
-                    />
-                  </div>
-                  <SelectField
-                    label="Background"
-                    value={project.background}
-                    options={[
-                      { value: "transparent", label: "Transparent (images)" },
-                      { value: "#ffffff", label: "White" },
-                      { value: "#000000", label: "Black" },
-                    ]}
-                    onChange={(background) =>
-                      commit({ ...project, background })
-                    }
-                  />
+                  {kind === "audio" ? (
+                    <h3>Audio export</h3>
+                  ) : (
+                    <>
+                      <h3>Output canvas</h3>
+                      <div className="field-grid">
+                        <NumberField
+                          label="Output width (px)"
+                          value={project.width}
+                          min={2}
+                          max={
+                            kind === "video"
+                              ? Math.max(1920, primarySource?.width ?? 0)
+                              : 8192
+                          }
+                          step={kind === "video" ? 2 : 1}
+                          onChange={(v) =>
+                            commit({
+                              ...project,
+                              width:
+                                Math.round(v / (kind === "video" ? 2 : 1)) *
+                                (kind === "video" ? 2 : 1),
+                            })
+                          }
+                        />
+                        <NumberField
+                          label="Output height (px)"
+                          value={project.height}
+                          min={2}
+                          max={
+                            kind === "video"
+                              ? Math.max(1080, primarySource?.height ?? 0)
+                              : 8192
+                          }
+                          step={kind === "video" ? 2 : 1}
+                          onChange={(v) =>
+                            commit({
+                              ...project,
+                              height:
+                                Math.round(v / (kind === "video" ? 2 : 1)) *
+                                (kind === "video" ? 2 : 1),
+                            })
+                          }
+                        />
+                      </div>
+                      <SelectField
+                        label="Background"
+                        value={project.background}
+                        options={[
+                          {
+                            value: "transparent",
+                            label: "Transparent (images)",
+                          },
+                          { value: "#ffffff", label: "White" },
+                          { value: "#000000", label: "Black" },
+                        ]}
+                        onChange={(background) =>
+                          commit({ ...project, background })
+                        }
+                      />
+                    </>
+                  )}
                   <SelectField
                     label="Export format"
                     value={format}
@@ -2264,9 +2498,11 @@ export default function Editor({
                     hint={
                       !formats.some((o) => o.value === format)
                         ? "Source format is preserved. Unedited media can be copied; to re-encode, explicitly choose an available encoder. No silent format substitution."
-                        : preferredFormat
-                          ? "The default follows the source format. Adding media does not change this selection."
-                          : "Only formats that pass the codec check are shown."
+                        : kind === "audio"
+                          ? "WAV and supported Ogg encoders process the current mix on this device."
+                          : preferredFormat
+                            ? "The default follows the source format. Adding media does not change this selection."
+                            : "Only formats that pass the codec check are shown."
                     }
                   />
                   {kind === "image" ? (
@@ -2338,7 +2574,9 @@ export default function Editor({
                         )
                         ? "Edited: PNG is lossless for the cropped output pixels; JPEG/WebP remain lossy even at 100% quality. Original compression quality cannot be recovered. JPEG uses a white background for transparency."
                         : "Unedited: identical source copy. Edited: PNG is lossless for the output pixels; JPEG/WebP remain lossy even at 100% quality. Original compression quality cannot be recovered. JPEG uses a white background for transparency."
-                      : "Matching bitrate does not guarantee lossless re-encoding. Unedited: identical source copy. Edited: 30 fps video, up to 1920 × 1080; transparency becomes black. Source resolution is never silently reduced."}
+                      : kind === "audio"
+                        ? "Export uses the current timeline, including every active track. Apply a selection in Edit first to extract or delete a range. WAV is uncompressed PCM; Ogg uses lossy Opus at 128 kbps when available."
+                        : "Matching bitrate does not guarantee lossless re-encoding. Unedited: identical source copy. Edited: 30 fps video, up to 1920 × 1080; transparency becomes black. Source resolution is never silently reduced."}
                   </p>
                   {kind === "video" && primarySource && (
                     <p className="small muted-text">
@@ -2520,11 +2758,22 @@ export default function Editor({
       >
         <h2>Keyboard shortcuts</h2>
         <p className="small">
-          Hold <kbd>Shift</kbd> while dragging a resize handle to preserve the
-          ratio around the media center. Hold it while moving to constrain to
-          one axis, or while rotating to snap to 15° increments. On mobile, use
-          Lock aspect ratio and the numeric fields. Preview zoom does not change
-          the export.
+          {kind === "audio" ? (
+            <>
+              Focus a waveform handle and use arrow keys for 0.01-second steps,
+              or hold <kbd>Shift</kbd> for 0.1 seconds. <kbd>Home</kbd> and{" "}
+              <kbd>End</kbd> reach the clip bounds. <kbd>Escape</kbd> cancels a
+              range drag. Exact times, volume, and fades are available in Edit.
+            </>
+          ) : (
+            <>
+              Hold <kbd>Shift</kbd> while dragging a resize handle to preserve
+              the ratio around the media center. Hold it while moving to
+              constrain to one axis, or while rotating to snap to 15°
+              increments. On mobile, use Lock aspect ratio and the numeric
+              fields. Preview zoom does not change the export.
+            </>
+          )}
         </p>
         <details>
           <summary>All shortcuts · Ctrl on Windows/Linux, Cmd on macOS</summary>
@@ -2547,23 +2796,39 @@ export default function Editor({
               </dt>
               <dd>Export using the current settings.</dd>
             </div>
-            <div>
-              <dt>
-                <kbd>S</kbd> / <kbd>R</kbd> / <kbd>Alt</kbd> + drag
-              </dt>
-              <dd>
-                Toggle magnet / lock aspect ratio / temporarily bypass magnet.
-              </dd>
-            </div>
-            <div>
-              <dt>
-                <kbd>Arrow keys</kbd> / <kbd>Shift</kbd> + arrow keys
-              </dt>
-              <dd>
-                When media/handle is focused: move 1 / 10 px, resize (Shift:
-                ratio + center anchor), rotate 1 / 10°.
-              </dd>
-            </div>
+            {kind !== "audio" ? (
+              <>
+                <div>
+                  <dt>
+                    <kbd>S</kbd> / <kbd>R</kbd> / <kbd>Alt</kbd> + drag
+                  </dt>
+                  <dd>
+                    Toggle magnet / lock aspect ratio / temporarily bypass
+                    magnet.
+                  </dd>
+                </div>
+              </>
+            ) : (
+              <div>
+                <dt>
+                  <kbd>S</kbd> / <kbd>Alt</kbd> + drag
+                </dt>
+                <dd>
+                  Toggle timeline magnet / temporarily bypass timeline snapping.
+                </dd>
+              </div>
+            )}
+            {kind !== "audio" && (
+              <div>
+                <dt>
+                  <kbd>Arrow keys</kbd> / <kbd>Shift</kbd> + arrow keys
+                </dt>
+                <dd>
+                  When media/handle is focused: move 1 / 10 px, resize (Shift:
+                  ratio + center anchor), rotate 1 / 10°.
+                </dd>
+              </div>
+            )}
             <div>
               <dt>
                 <kbd>Delete</kbd> / <kbd>Backspace</kbd>

@@ -84,9 +84,11 @@ test("audio dropped onto an empty timeline starts at the drop time, exports that
   await expect(page.locator(".timeline-clip")).toHaveCount(0);
   await page.getByLabel("Redo", { exact: true }).click();
   await expect(page.locator(".timeline-clip")).toHaveCount(1);
+  // Redo restores selection, so trim targets cover this short clip's center.
+  // Exercise the keyboard selection alternative without bypassing hit testing.
   await page
     .getByRole("button", { name: "audio: drop-tone.wav", exact: true })
-    .click();
+    .press("Enter");
   await expect(
     page.getByLabel("Timeline start (s)", { exact: true }),
   ).toHaveValue("5");

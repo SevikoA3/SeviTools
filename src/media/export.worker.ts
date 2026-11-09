@@ -18,7 +18,8 @@ import {
   canEncodeVideo,
 } from "mediabunny";
 import { clearComposition, drawClip, visualClips } from "../core/render";
-import { duration, mixBlock, sourceTime } from "../core/project";
+import { duration, sourceTime } from "../core/project";
+import { createAudioMixer } from "./audio-mixer";
 import type { ExportRequest } from "./export";
 import { lockTemporaryJob } from "../core/temporary-jobs";
 import { SequentialCanvasCursor } from "./sequential-canvas";
@@ -166,6 +167,7 @@ self.onmessage = async (
       }
     }
     await output.start();
+    const mixer = await createAudioMixer(p, pcm);
     // At most one frame and one 100ms audio block are pending. Mux tracks in timeline order.
     const videoFrames = Math.ceil(seconds * 30);
     let vf = 0,
@@ -209,15 +211,7 @@ self.onmessage = async (
         vf++;
       } else if (audioSource) {
         const frames = Math.min(4800, Math.round(seconds * rate) - af);
-        const data = mixBlock(
-          p.clips,
-          pcm,
-          at,
-          frames,
-          rate,
-          channels,
-          p.tracks,
-        );
+        const data = mixer.mix(at, frames);
         const sample = new AudioSample({
           data,
           format: "f32",

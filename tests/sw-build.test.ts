@@ -19,6 +19,15 @@ it("offline fingerprint follows bytes and runtime, includes licenses on the firs
       path.join(root, "public/sw-runtime.js"),
     );
     await cp(
+      path.join(repo, "public/_redirects"),
+      path.join(root, "public/_redirects"),
+    );
+    await cp(
+      path.join(repo, "public/licenses"),
+      path.join(root, "public/licenses"),
+      { recursive: true },
+    );
+    await cp(
       path.join(repo, "THIRD_PARTY_NOTICES.md"),
       path.join(root, "THIRD_PARTY_NOTICES.md"),
     );
@@ -71,6 +80,33 @@ it("offline fingerprint follows bytes and runtime, includes licenses on the firs
       return readFile(path.join(root, "dist/sw.js"), "utf8");
     };
     const first = await build();
+    expect(first).toContain("./licenses/signalsmith-stretch.txt");
+    expect(
+      await readFile(
+        path.join(root, "dist/licenses/signalsmith-stretch.txt"),
+        "utf8",
+      ),
+    ).toContain("Copyright (c) 2022 Geraint Luff");
+    const redirects = (
+      await readFile(path.join(root, "dist/_redirects"), "utf8")
+    )
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => line && !line.startsWith("#"))
+      .map((line) => line.split(/\s+/));
+    expect(redirects).toHaveLength(2);
+    for (const scheme of ["http", "https"]) {
+      const rule = redirects.find(
+        ([from]) => from === `${scheme}://sevitools.netlify.app/*`,
+      );
+      expect(rule).toEqual([
+        `${scheme}://sevitools.netlify.app/*`,
+        "https://tools.seviko.my.id/:splat",
+        "301!",
+      ]);
+    }
+    // Netlify consumes _redirects rather than serving it as a cacheable asset.
+    expect(first).not.toContain("./_redirects");
     expect(await readFile(path.join(root, "dist/icon.svg"), "utf8")).toBe(
       "local icon",
     );

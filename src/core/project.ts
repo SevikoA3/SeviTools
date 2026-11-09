@@ -55,6 +55,8 @@ export interface Clip {
   muted: boolean;
   fadeIn: number;
   fadeOut: number;
+  pitchSemitones?: number;
+  pitchCents?: number;
   link?: string;
   track?: number;
 }
@@ -351,6 +353,7 @@ export function mixBlock(
   rate: number,
   channels = 2,
   tracks: Track[] = [],
+  limit = true,
 ) {
   const result = new Float32Array(frames * channels);
   for (const c of clips) {
@@ -380,6 +383,7 @@ export function mixBlock(
       }
     }
   }
-  for (let i = 0; i < result.length; i++) result[i] = clamp(result[i], -1, 1);
+  if (limit)
+    for (let i = 0; i < result.length; i++) result[i] = clamp(result[i], -1, 1);
   return result;
 }

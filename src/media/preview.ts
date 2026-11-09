@@ -8,6 +8,7 @@ import {
 } from "../core/project";
 import { pcmMap, type LoadedAsset } from "./assets";
 import { SequentialCanvasCursor } from "./sequential-canvas";
+import { pitchOf } from "../core/audio-pitch";
 
 const paints = new WeakMap<HTMLCanvasElement, number>();
 type VideoFrameResolver = (
@@ -112,6 +113,54 @@ export class PreviewClock {
   private scheduled = 0;
   private end = 0;
   private running = false;
+  private generation = 0;
+  private pending?: { worker: Worker; cancel: () => void };
+  private prepared?: { project: Project; buffer: AudioBuffer };
+  private async prepare(
+    p: Project,
+    assets: Map<string, LoadedAsset>,
+    onProgress: (progress: number) => void,
+  ) {
+    if (this.prepared?.project === p) return this.prepared.buffer;
+    this.prepared = undefined;
+    onProgress(0);
+    const worker = new Worker(
+      new URL("./audio-preview.worker.ts", import.meta.url),
+      { type: "module" },
+    );
+    const channels = await new Promise<Float32Array[] | undefined>(
+      (resolve, reject) => {
+        this.pending = { worker, cancel: () => resolve(undefined) };
+        worker.onmessage = (
+          event: MessageEvent<{
+            channels?: Float32Array[];
+            progress?: number;
+            error?: string;
+          }>,
+        ) => {
+          if (event.data.channels) resolve(event.data.channels);
+          else if (event.data.error) reject(new Error(event.data.error));
+          else if (event.data.progress !== undefined)
+            onProgress(event.data.progress);
+        };
+        worker.onerror = () =>
+          reject(
+            new Error(
+              "Local pitch preview Worker failed. Try again or reset pitch.",
+            ),
+          );
+        worker.postMessage({ project: p, pcm: pcmMap(assets) });
+      },
+    ).finally(() => {
+      worker.terminate();
+      if (this.pending?.worker === worker) this.pending = undefined;
+    });
+    if (!channels) return;
+    const buffer = this.context!.createBuffer(2, channels[0].length, 48000);
+    channels.forEach((plane, ch) => buffer.getChannelData(ch).set(plane));
+    this.prepared = { project: p, buffer };
+    return buffer;
+  }
   get time() {
     return this.running && this.context
       ? Math.max(
@@ -128,17 +177,43 @@ export class PreviewClock {
     assets: Map<string, LoadedAsset>,
     from: number,
     onEnd: () => void,
+    onPreparing: (progress: number) => void = () => {},
   ) {
     this.pause();
+    const generation = this.generation;
     this.context ??= new AudioContext({ sampleRate: 48000 });
     await this.context.resume();
-    const context = this.context,
-      pcm = pcmMap(assets);
+    if (generation !== this.generation) return false;
+    const context = this.context;
+    const pitched = p.clips.some(
+      (c) => c.kind === "audio" && !c.muted && pitchOf(c),
+    );
+    const prepared = pitched
+      ? await this.prepare(p, assets, onPreparing)
+      : undefined;
+    if (generation !== this.generation) return false;
     this.base = from;
     this.end = duration(p);
     this.origin = context.currentTime + 0.08;
     this.scheduled = from;
     this.running = true;
+    if (prepared) {
+      const node = context.createBufferSource();
+      node.buffer = prepared;
+      node.connect(context.destination);
+      this.sources.add(node);
+      node.onended = () => {
+        node.disconnect();
+        this.sources.delete(node);
+        if (this.running && generation === this.generation) {
+          this.pause();
+          onEnd();
+        }
+      };
+      node.start(this.origin, from);
+      return true;
+    }
+    const pcm = pcmMap(assets);
     const schedule = () => {
       if (!this.running) return;
       while (this.scheduled < Math.min(this.end, this.time + 0.4)) {
@@ -181,8 +256,13 @@ export class PreviewClock {
     };
     schedule();
     this.timer = setInterval(schedule, 40);
+    return true;
   }
   pause() {
+    this.generation++;
+    this.pending?.cancel();
+    this.pending?.worker.terminate();
+    this.pending = undefined;
     this.base = this.time;
     this.running = false;
     clearInterval(this.timer);
@@ -199,6 +279,7 @@ export class PreviewClock {
   }
   async dispose() {
     this.pause();
+    this.prepared = undefined;
     await this.context?.close();
   }
 }

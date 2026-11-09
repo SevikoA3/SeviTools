@@ -83,6 +83,8 @@ describe("source-preserving export", () => {
     expect(originalExport(p, [video], "mp4", 8000000, 1)).toBeUndefined();
     for (const patch of [
       { gain: 0.5 },
+      { pitchSemitones: 1 },
+      { pitchCents: -25 },
       { fadeIn: 1 },
       { fadeOut: 1 },
       { muted: true },

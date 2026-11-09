@@ -32,6 +32,12 @@ Full license texts are copied from installed packages into `dist/licenses/` by t
 
 Mediabunny is used unmodified. Its MPL-2.0 source is available at the tagged source URL above and through the npm package source files in `node_modules/mediabunny/src`. This notice and the MPL text must accompany distributed builds. Changes to MPL-covered files, if made later, must be distributed as source under MPL-2.0. The surrounding SeviTools application remains MIT.
 
+## Signalsmith Stretch
+
+Pitch-only processing uses the MIT-licensed Signalsmith Stretch 1.3.2 WASM engine by Geraint Luff / Signalsmith Audio Ltd., bundled locally for offline preview and export. Source: https://github.com/Signalsmith-Audio/signalsmith-stretch (npm `signalsmith-stretch@1.3.2`). Full license: `licenses/signalsmith-stretch.txt`.
+
+`src/vendor/signalsmith-stretch.mjs` retains the exact Emscripten core prefix of the upstream `SignalsmithStretch.mjs` (SHA-256 `97530b11d5bc01015af4cde40d6aa55ff10c40aa1294ca4c8c5762027d517a46`), omitting the AudioWorklet wrapper and exporting its module initializer for the shared block mixer. The embedded WASM is unchanged. No runtime CDN request is used.
+
 ## AI models
 
 Four optional local inference paths are integrated: Mirage/Cactus 4.0.0, MediaPipe SelfieSegmenter 0.10.35, BiRefNet lite 512 CPU/WASM, and GTCRN speech enhancement. Their assets are fetched from pinned public HTTPS sources only after an explicit user download action, verified by exact byte count and SHA-256, and kept out of the app-shell precache. Downloads contact Hugging Face (including its artifact CDN), jsDelivr, and Google Cloud Storage; no user media is sent to those origins, and all inference remains local. The application CSP restricts these external connections to the named artifact hosts. Pinned revisions, exact hashes, attributions, license texts, provenance caveats, and validation limits are documented in each `public/models/<model>/README.md` and accompanying license files, copied to `dist/models/` by the build. Runtime and model binaries are not committed. SeviTools does not use the Mirage Python telemetry wrapper. The Real-ESRGAN model is not integrated. Model licenses are not inferred from runtime licenses. Current usage and limits are summarized in the root README and the model-specific READMEs; research reports remain local.

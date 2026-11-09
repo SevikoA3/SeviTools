@@ -2018,23 +2018,182 @@ kbd {
 }
 .audio-preview {
   width: 100%;
-  max-height: 100%;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  justify-content: center;
+  min-height: 100%;
+  gap: 8px;
   text-align: center;
+  min-width: 0;
+  margin: auto;
+  padding: 8px 0;
 }
-.audio-preview .waveform {
-  flex: 0 1 100px;
-  min-height: 0;
+.preview-stage.audio-stage.has-media {
+  display: block;
+  container-type: size;
 }
-.audio-preview .mono {
-  flex-shrink: 0;
-}
-.audio-preview .mono {
-  font-size: 12px;
+.audio-source-name {
+  font-size: 13px;
+  overflow-wrap: anywhere;
   color: var(--muted-foreground);
-  margin-top: 24px;
+}
+.audio-waveform-shell {
+  padding: 0 44px;
+}
+.audio-waveform {
+  position: relative;
+  height: clamp(44px, 36cqh, 180px);
+  background: var(--card);
+  border-block: 1px solid var(--input);
+}
+.audio-waveform .waveform {
+  display: block;
+  height: 100%;
+}
+.audio-range-shade {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--card);
+  opacity: 0.8;
+  pointer-events: none;
+}
+.audio-range-selected {
+  position: absolute;
+  inset-block: 0;
+  border: 2px solid var(--primary);
+  pointer-events: none;
+}
+.audio-range-handle {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  width: 44px;
+  min-height: 44px;
+  transform: translateX(-50%);
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--primary-foreground);
+  cursor: ew-resize;
+  touch-action: none;
+  z-index: 2;
+}
+.audio-range-handle span {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 44px;
+  margin: auto;
+  background: var(--primary);
+  border-radius: 2px;
+}
+.audio-range-start {
+  transform: translateX(-100%);
+}
+.audio-range-end {
+  transform: none;
+}
+.audio-range-start span {
+  margin-inline: auto 0;
+}
+.audio-range-end span {
+  margin-inline: 0 auto;
+}
+.audio-range-handle:focus-visible {
+  z-index: 3;
+}
+.audio-source-playhead {
+  position: absolute;
+  inset-block: 0;
+  border-left: 2px solid var(--foreground);
+  pointer-events: none;
+}
+.audio-source-ruler {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  margin-top: 8px;
+  font-size: 10px;
+  color: var(--muted-foreground);
+}
+.audio-selection-summary {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.audio-range-hint {
+  max-width: 55ch;
+  align-self: center;
+}
+.audio-range-controls {
+  display: grid;
+  gap: 12px;
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+.audio-range-controls .segmented {
+  margin: 0;
+}
+.audio-range-controls .segmented button {
+  white-space: normal;
+  padding: 8px;
+}
+.audio-range-controls .field-grid {
+  margin: 0;
+}
+.audio-range-controls p {
+  margin: 0;
+}
+.audio-preview .audio-range-hint {
+  color: var(--muted-foreground);
+}
+@container (max-height: 300px) {
+  .audio-preview .audio-range-hint {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@container (max-height: 180px) {
+  .audio-preview .audio-source-name {
+    display: none;
+  }
+}
+@media (max-width: 860px) {
+  .preview-stage.audio-stage.has-media {
+    padding: 8px 12px;
+  }
+  .audio-preview {
+    gap: 4px;
+    padding: 0;
+  }
+  .audio-source-name {
+    display: none;
+  }
+  .audio-waveform {
+    height: 44px;
+  }
+  .preview-stage.audio-stage .audio-waveform .waveform {
+    height: 100%;
+  }
+  .audio-source-ruler {
+    margin-top: 4px;
+    font-size: 9px;
+  }
+  .audio-selection-summary {
+    margin: 0;
+    font-size: 10px;
+  }
+  .audio-preview .audio-range-hint {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }
 .settings-page {
   max-width: 1050px;
@@ -2742,6 +2901,19 @@ kbd {
   }
   .editor-grid:has(> .timeline .timeline-clip) .preview-stage {
     padding-block: 4px;
+  }
+}
+@media (max-width: 860px) {
+  .editor-grid:has(.audio-stage)
+    .preview-panel
+    > .panel-head:has(.preview-zoom) {
+    flex-wrap: wrap;
+  }
+  .editor-grid:has(.audio-stage) .preview-panel > .panel-head > span {
+    display: none;
+  }
+  .editor-grid:has(.audio-stage) .preview-panel > .panel-head {
+    padding: 0 8px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -55,7 +55,9 @@ await cp("public", "dist", {
   },
 });
 const assets = (await files("dist"))
-  .filter((p) => !p.endsWith("sw.js") && !p.endsWith("sw-runtime.js"))
+  .filter(
+    (p) => !["sw.js", "sw-runtime.js", "_redirects"].includes(path.basename(p)),
+  )
   .map((p) => "./" + path.relative("dist", p))
   .filter((p) => !p.startsWith("./models/"))
   .sort();

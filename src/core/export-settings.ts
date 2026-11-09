@@ -81,7 +81,9 @@ export function originalExport(
         c.muted ||
         c.gain !== 1 ||
         c.fadeIn !== 0 ||
-        c.fadeOut !== 0,
+        c.fadeOut !== 0 ||
+        (c.pitchSemitones ?? 0) !== 0 ||
+        (c.pitchCents ?? 0) !== 0,
     )
   )
     return;

@@ -3,7 +3,8 @@ import {
   Input,
   ALL_FORMATS,
   BlobSource,
-  CanvasSink,
+  VideoSampleSink,
+  type VideoSample,
   Output,
   CanvasSource,
   AudioSample,
@@ -22,7 +23,7 @@ import { duration, sourceTime } from "../core/project";
 import { createAudioMixer } from "./audio-mixer";
 import type { ExportRequest } from "./export";
 import { lockTemporaryJob } from "../core/temporary-jobs";
-import { SequentialCanvasCursor } from "./sequential-canvas";
+import { SequentialSampleCursor } from "./sequential-sample";
 
 let cancelled = false,
   busy = false;
@@ -40,6 +41,7 @@ self.onmessage = async (
   cancelled = false;
   const inputs: Input[] = [],
     images: ImageBitmap[] = [];
+  const sequential = new Map<string, SequentialSampleCursor<VideoSample>>();
   let output: Output | undefined,
     root: FileSystemDirectoryHandle | undefined,
     temp: string | undefined,
@@ -123,7 +125,8 @@ self.onmessage = async (
             : new WebMOutputFormat();
     output = new Output({ format: outputFormat, target });
     const canvas = new OffscreenCanvas(p.width, p.height),
-      ctx = canvas.getContext("2d")!;
+      // Video output already flattens transparent composition onto black.
+      ctx = canvas.getContext("2d", { alpha: false })!;
     const videoSource = isVideo
       ? new CanvasSource(canvas, { codec: vCodec, bitrate })
       : undefined;
@@ -138,11 +141,12 @@ self.onmessage = async (
     if (audioSource) output.addAudioTrack(audioSource);
     const visuals = new Map<
       string,
-      { image?: ImageBitmap; sink?: CanvasSink; width: number; height: number }
-    >();
-    const sequential = new Map<
-      string,
-      SequentialCanvasCursor<HTMLCanvasElement | OffscreenCanvas>
+      {
+        image?: ImageBitmap;
+        sink?: VideoSampleSink;
+        width: number;
+        height: number;
+      }
     >();
     for (const a of assets) {
       if (a.kind === "image") {
@@ -160,7 +164,7 @@ self.onmessage = async (
         if (!track || !(await track.canDecode()))
           throw new Error("An input decoder is unavailable in the Worker.");
         visuals.set(a.id, {
-          sink: new CanvasSink(track, { poolSize: 1 }),
+          sink: new VideoSampleSink(track),
           width: a.width,
           height: a.height,
         });
@@ -197,15 +201,15 @@ self.onmessage = async (
               ? await (
                   sequential.get(c.id) ??
                   (() => {
-                    const cursor = new SequentialCanvasCursor((start) =>
-                      a.sink!.canvases(start)[Symbol.asyncIterator](),
+                    const cursor = new SequentialSampleCursor((start) =>
+                      a.sink!.samples(start)[Symbol.asyncIterator](),
                     );
                     sequential.set(c.id, cursor);
                     return cursor;
                   })()
                 ).get(sourceTime(c, vt)!)
               : undefined);
-          if (frame) drawClip(ctx, frame, frame.width, frame.height, c);
+          if (frame) drawClip(ctx, frame, a.width, a.height, c);
         }
         await videoSource.add(vt, Math.min(1 / 30, seconds - vt));
         vf++;
@@ -266,6 +270,8 @@ self.onmessage = async (
       error: error instanceof Error ? error.message : "Export failed.",
     };
   } finally {
+    for (const cursor of sequential.values())
+      await cursor.reset().catch(() => {});
     for (const input of inputs) input.dispose();
     for (const image of images) image.close();
     if (temp && root) await root.removeEntry(temp).catch(() => {});

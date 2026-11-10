@@ -51,6 +51,16 @@ export const tools = [
     icon: "video",
   },
   {
+    id: "media-convert",
+    kind: "video" as Kind,
+    label: "Video & audio converter",
+    hint: "MP4 to video formats, extract audio",
+    description:
+      "Convert a local MP4 to formats this browser supports, or extract its audio for a separate file.",
+    format: "CODEC CHECKED · LOCAL",
+    icon: "convert",
+  },
+  {
     id: "frame",
     kind: "video" as Kind,
     label: "Extract frame",

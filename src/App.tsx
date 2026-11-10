@@ -41,6 +41,7 @@ import { EditorBoundary } from "./ui/EditorBoundary";
 const Editor = lazy(() => import("./ui/Editor"));
 const ImageCompressor = lazy(() => import("./ui/ImageCompressor"));
 const BatchImageConverter = lazy(() => import("./ui/BatchImageConverter"));
+const MediaConverter = lazy(() => import("./ui/MediaConverter"));
 const AIStatus = lazy(() => import("./ui/AIStatus"));
 const icons = {
   image: Image,
@@ -52,6 +53,7 @@ const icons = {
 };
 const titles: Record<string, string> = {
   home: "All tools",
+  "media-convert": "Video & audio converter",
   image: "Image",
   video: "Video",
   audio: "Audio",
@@ -76,6 +78,11 @@ export default function App() {
     [online, setOnline] = useState(navigator.onLine),
     [storage, setStorage] = useState<StorageEstimate>(),
     [localStatus, setLocalStatus] = useState("");
+  const [handoff, setHandoff] = useState<{
+    kind: "video" | "audio";
+    file: File;
+  }>();
+  const bypassDirty = useRef(false);
   const navigate = (id: string) => {
     location.hash = id;
   };
@@ -95,6 +102,7 @@ export default function App() {
       if (next === currentRoute.current) return;
       if (
         dirty.current &&
+        !bypassDirty.current &&
         !confirm(
           "Changes are unsaved or a process is still running. Leave the editor and discard the changes?",
         )
@@ -102,6 +110,7 @@ export default function App() {
         history.replaceState(null, "", `#${currentRoute.current}`);
         return;
       }
+      bypassDirty.current = false;
       dirty.current = false;
       currentRoute.current = next;
       setRoute(next);
@@ -136,7 +145,8 @@ export default function App() {
   useEffect(() => {
     if (route === "local") void navigator.storage?.estimate().then(setStorage);
   }, [route]);
-  const isEditor = tools.some((t) => t.id === route),
+  const isEditor =
+      tools.some((t) => t.id === route) && route !== "media-convert",
     active = isEditor ? routeKind(route) : route;
   const filtered = tools.filter(
     (t) =>
@@ -260,8 +270,31 @@ export default function App() {
                     tool={route}
                     onBack={() => navigate("home")}
                     onDirtyChange={setDirty}
+                    initialFile={
+                      handoff?.kind === route ? handoff.file : undefined
+                    }
+                    onInitialFileConsumed={() => setHandoff(undefined)}
                   />
                 )}
+              </Suspense>
+            </EditorBoundary>
+          ) : route === "media-convert" ? (
+            <EditorBoundary key={route}>
+              <Suspense
+                fallback={
+                  <div className="loading">Loading local converter…</div>
+                }
+              >
+                <MediaConverter
+                  onBack={() => navigate("home")}
+                  onDirtyChange={setDirty}
+                  onOpenEditor={(kind, file) => {
+                    bypassDirty.current = true;
+                    dirty.current = false;
+                    setHandoff({ kind, file });
+                    navigate(kind);
+                  }}
+                />
               </Suspense>
             </EditorBoundary>
           ) : route === "ai" ? (

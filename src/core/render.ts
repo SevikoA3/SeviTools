@@ -1,6 +1,19 @@
 import { sourceTime, clipTrack, type Project, type Clip } from "./project";
 export type Context2D =
   CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+type DrawableSample = {
+  draw(
+    ctx: Context2D,
+    sx: number,
+    sy: number,
+    sw: number,
+    sh: number,
+    dx: number,
+    dy: number,
+    dw: number,
+    dh: number,
+  ): void;
+};
 export function clearComposition(ctx: Context2D, p: Project) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
@@ -12,7 +25,7 @@ export function clearComposition(ctx: Context2D, p: Project) {
 }
 export function drawClip(
   ctx: Context2D,
-  source: CanvasImageSource,
+  source: CanvasImageSource | DrawableSample,
   sourceWidth: number,
   sourceHeight: number,
   c: Clip,
@@ -33,8 +46,7 @@ export function drawClip(
   }
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(
-    source,
+  const region = [
     crop.x * sourceWidth,
     crop.y * sourceHeight,
     crop.width * sourceWidth,
@@ -43,7 +55,9 @@ export function drawClip(
     -t.height / 2,
     t.width,
     t.height,
-  );
+  ] as const;
+  if ("draw" in source) source.draw(ctx, ...region);
+  else ctx.drawImage(source, ...region);
   ctx.filter = "none";
   ctx.restore();
 }

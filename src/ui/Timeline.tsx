@@ -151,6 +151,7 @@ export function Timeline({
     | {
         id: number;
         x: number;
+        grabOffset: number;
         scrollLeft: number;
         mode: "pan" | "seek";
       }
@@ -359,20 +360,26 @@ export function Timeline({
     e.stopPropagation();
     e.currentTarget.setPointerCapture(e.pointerId);
     const mode = e.button === 1 || e.shiftKey ? "pan" : "seek";
+    const content = viewport.current?.querySelector(".timeline-content");
+    const grabOffset =
+      content && e.currentTarget.classList.contains("playhead-handle")
+        ? e.clientX - (content.getBoundingClientRect().left + 128 + time * zoom)
+        : 0;
     navigation.current = {
       id: e.pointerId,
       x: e.clientX,
+      grabOffset,
       scrollLeft: viewport.current?.scrollLeft ?? 0,
       mode,
     };
-    if (mode === "seek") seekAtPointer(e.clientX);
+    if (mode === "seek") seekAtPointer(e.clientX - grabOffset);
   };
   const moveNavigation = (e: React.PointerEvent<HTMLElement>) => {
     const d = navigation.current;
     if (d?.id !== e.pointerId || !viewport.current) return;
     if (d.mode === "pan")
       viewport.current.scrollLeft = d.scrollLeft - (e.clientX - d.x);
-    else seekAtPointer(e.clientX);
+    else seekAtPointer(e.clientX - d.grabOffset);
   };
   const endNavigation = (e: React.PointerEvent<HTMLElement>) => {
     if (navigation.current?.id !== e.pointerId) return;

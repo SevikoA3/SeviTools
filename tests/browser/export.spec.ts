@@ -152,3 +152,104 @@ test("1080p sequential export preserves expected frame and audio timing", async 
     ]),
   );
 });
+
+test("direct decoded-frame export preserves rotation metadata and source-space crop", async ({
+  page,
+}) => {
+  const original = execFileSync("ffmpeg", [
+    "-v",
+    "error",
+    "-f",
+    "lavfi",
+    "-i",
+    "color=red:s=160x90:d=0.3[r];color=lime:s=160x90:d=0.3[g];color=blue:s=160x90:d=0.3[b];color=yellow:s=160x90:d=0.3[y];[r][g]hstack[top];[b][y]hstack[bottom];[top][bottom]vstack",
+    "-an",
+    "-c:v",
+    "libx264",
+    "-preset",
+    "ultrafast",
+    "-movflags",
+    "frag_keyframe+empty_moov",
+    "-f",
+    "mp4",
+    "pipe:1",
+  ]);
+  const rotated = execFileSync(
+    "ffmpeg",
+    [
+      "-v",
+      "error",
+      "-display_rotation:v:0",
+      "90",
+      "-i",
+      "pipe:0",
+      "-c",
+      "copy",
+      "-movflags",
+      "frag_keyframe+empty_moov",
+      "-f",
+      "mp4",
+      "pipe:1",
+    ],
+    { input: original },
+  );
+  const expected = execFileSync(
+    "ffmpeg",
+    [
+      "-v",
+      "error",
+      "-i",
+      "pipe:0",
+      "-frames:v",
+      "1",
+      "-vf",
+      "crop=iw/2:ih:0:0,scale=1:2",
+      "-f",
+      "rawvideo",
+      "-pix_fmt",
+      "rgb24",
+      "pipe:1",
+    ],
+    { input: rotated },
+  );
+  await page.goto("/#video");
+  await page.locator("input[type=file]").setInputFiles({
+    name: "rotated.mp4",
+    mimeType: "video/mp4",
+    buffer: rotated,
+  });
+  await expect(page.getByLabel("Width (px)", { exact: true })).toHaveValue(
+    "180",
+  );
+  await page.getByText("Source crop area", { exact: true }).click();
+  await page.getByLabel("Crop width (%)", { exact: true }).fill("50");
+  await page.getByLabel("Crop width (%)", { exact: true }).blur();
+  await page.getByRole("radio", { name: "Export", exact: true }).click();
+  await page.getByLabel("Export format", { exact: true }).selectOption("webm");
+  const pending = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export file", exact: true }).click();
+  const actual = execFileSync("ffmpeg", [
+    "-v",
+    "error",
+    "-i",
+    (await (await pending).path())!,
+    "-frames:v",
+    "1",
+    "-vf",
+    "scale=1:2",
+    "-f",
+    "rawvideo",
+    "-pix_fmt",
+    "rgb24",
+    "pipe:1",
+  ]);
+  // This is a geometry oracle, not colorimetric certification. The 90°
+  // display rotation puts green above red in the source's left half.
+  const regions = (rgb: Buffer) =>
+    [0, 3].map((offset) => {
+      const pixel = [...rgb.subarray(offset, offset + 3)];
+      return pixel.indexOf(Math.max(...pixel));
+    });
+  expect(regions(expected)).toEqual([1, 0]);
+  expect(regions(actual)).toEqual([1, 0]);
+});

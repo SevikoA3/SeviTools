@@ -98,6 +98,8 @@ import TimecodeField from "./TimecodeField";
 import { cropToAspect } from "../core/image-crop";
 import { applyAudioRange, type AudioRangeAction } from "../core/audio-range";
 import AudioWaveform, { type AudioSelection } from "./AudioWaveform";
+import { applyReversedAsset } from "../core/video-reverse";
+import { startVideoReverse } from "../media/video-reverse";
 
 const resizeHandles: {
   handle: ResizeHandle;
@@ -120,11 +122,15 @@ export default function Editor({
   tool,
   onBack,
   onDirtyChange,
+  initialFile,
+  onInitialFileConsumed,
 }: {
   kind: Kind;
   tool: string;
   onBack: () => void;
   onDirtyChange: (dirty: boolean) => void;
+  initialFile?: File;
+  onInitialFileConsumed?: () => void;
 }) {
   const [history, setHistory] = useState<History<Project>>(() => ({
     past: [],
@@ -504,9 +510,16 @@ export default function Editor({
       disposeAssets(assets.current);
     };
   }, []);
+  const initialImport = useRef(false);
+  useEffect(() => {
+    if (!initialFile || initialImport.current) return;
+    initialImport.current = true;
+    void importFile(initialFile).finally(onInitialFileConsumed);
+  }, [initialFile]);
   const timeRef = useRef(time);
   timeRef.current = time;
   const renderTime = playing ? -1 : time;
+  const requestPreview = useRef<() => void>(() => {});
   useEffect(() => {
     let stopped = false,
       raf = 0,
@@ -549,6 +562,16 @@ export default function Editor({
     const resume = () => {
       if (document.visibilityState !== "hidden") void render();
     };
+    // Keep one decode running while scrubbing. Coalesce pointer updates instead
+    // of abandoning every frame before it can reach the preview.
+    const request = () => {
+      if (rendering) pending = true;
+      else {
+        cancelAnimationFrame(raf);
+        raf = requestAnimationFrame(render);
+      }
+    };
+    requestPreview.current = request;
     const contextLost = (e: Event) => e.preventDefault();
     const element = canvas.current;
     window.addEventListener("focus", resume);
@@ -559,6 +582,7 @@ export default function Editor({
     void render();
     return () => {
       stopped = true;
+      if (requestPreview.current === request) requestPreview.current = () => {};
       cancelAnimationFrame(raf);
       window.removeEventListener("focus", resume);
       window.removeEventListener("pageshow", resume);
@@ -566,7 +590,10 @@ export default function Editor({
       element?.removeEventListener("contextlost", contextLost);
       element?.removeEventListener("contextrestored", resume);
     };
-  }, [project, renderTime, playing, assetVersion]);
+  }, [project, playing, assetVersion]);
+  useEffect(() => {
+    requestPreview.current();
+  }, [renderTime]);
   useEffect(() => {
     let valid = true;
     void (async () => {
@@ -866,6 +893,108 @@ export default function Editor({
       announce(e instanceof Error ? e.message : "Export failed.", true);
     } finally {
       setBusy(false);
+    }
+  }
+  async function reverseVideo() {
+    if (busy || cancelJob.current || clip?.kind !== "video" || !loaded) return;
+    pause();
+    setBusy(true);
+    setProgress(0);
+    let replacement: LoadedAsset | undefined,
+      added = false,
+      cancelled = false;
+    try {
+      const snapshot = project;
+      applyReversedAsset(snapshot, clip.id, clip.assetId);
+      if (assets.current.size >= LIMITS.assets)
+        throw Error(
+          "Reverse needs one free asset slot. The project limit is 12 assets.",
+        );
+      const withAudio =
+        !!clip.link &&
+        snapshot.clips.some((c) => c.kind === "audio" && c.link === clip.link);
+      const pcm = withAudio ? loaded.pcm : undefined;
+      if (withAudio && !pcm)
+        throw Error("Linked audio is unavailable. Nothing was reversed.");
+      if (
+        pcm &&
+        Math.ceil((clip.out - clip.in + 0.1) * pcm.rate) *
+          pcm.channels.length *
+          4 +
+          pcmBytes(assets.current) >
+          LIMITS.pcmBytes
+      )
+        throw Error(
+          "Reverse would exceed the 96 MiB decoded audio budget. Trim a shorter range.",
+        );
+      announce(
+        "Reversing video locally. Your original clips stay unchanged until processing completes.",
+      );
+      const job = startVideoReverse(
+        { file: loaded.asset.file, start: clip.in, end: clip.out, pcm },
+        (p) => {
+          if (mounted.current) {
+            setProgress(p);
+            announce(`Reversing video locally · ${Math.round(p * 100)}%`);
+          }
+        },
+      );
+      cancelJob.current = () => {
+        cancelled = true;
+        job.cancel();
+      };
+      const blob = await job.promise;
+      if (cancelled || !mounted.current)
+        throw new DOMException(
+          "Reverse cancelled. The clips are unchanged.",
+          "AbortError",
+        );
+      announce("Loading reversed video locally…");
+      replacement = await loadAsset(
+        new File(
+          [blob],
+          `${loaded.asset.name.replace(/\.[^.]+$/, "")}-reversed.webm`,
+          { type: "video/webm" },
+        ),
+        pcmBytes(assets.current),
+      );
+      if (cancelled || !mounted.current)
+        throw new DOMException(
+          "Reverse cancelled. The clips are unchanged.",
+          "AbortError",
+        );
+      if (projectRef.current !== snapshot)
+        throw Error(
+          "The project changed while reversing. The result was not applied.",
+        );
+      const next = applyReversedAsset(snapshot, clip.id, replacement.asset.id);
+      assets.current.set(replacement.asset.id, replacement);
+      added = true;
+      projectRef.current = next;
+      commit(next);
+      setAssetVersion((v) => v + 1);
+      applySourceDefaults(replacement.asset);
+      clock.current.seek(clip.start);
+      timeRef.current = clip.start;
+      setTime(clip.start);
+      announce(
+        `Video reversed${withAudio ? " with linked audio" : "; unlinked audio is unchanged"}. Original source and Undo remain available.`,
+      );
+    } catch (error) {
+      if (mounted.current)
+        announce(
+          error instanceof Error
+            ? error.message
+            : "Reverse failed. The clips are unchanged.",
+          !(error instanceof DOMException && error.name === "AbortError"),
+        );
+    } finally {
+      if (replacement && !added) {
+        replacement.input?.dispose();
+        replacement.image?.close();
+      }
+      cancelJob.current = undefined;
+      if (mounted.current) setBusy(false);
     }
   }
   async function exportMedia() {
@@ -1867,6 +1996,7 @@ export default function Editor({
             onSeek={(t) => {
               pause();
               clock.current.seek(t);
+              timeRef.current = t;
               setTime(t);
             }}
             onMove={(id, start, track) =>
@@ -1955,6 +2085,21 @@ export default function Editor({
                     <Unlink size={16} />
                     Unlink audio
                   </Button>
+                )}
+                {clip.kind === "video" && (
+                  <>
+                    <Button disabled={busy} onClick={() => void reverseVideo()}>
+                      <RotateCcw size={16} />
+                      Reverse video
+                    </Button>
+                    <small>
+                      Reverse the trimmed range and any linked audio. Unlinked
+                      audio stays unchanged. Creates a local WebM copy at 30
+                      fps, up to 1080p / 180 seconds / 48 MiB. Re-encoding may
+                      change quality. Uses one asset slot; Undo keeps the
+                      original.
+                    </small>
+                  </>
                 )}
                 <Button
                   variant="danger"

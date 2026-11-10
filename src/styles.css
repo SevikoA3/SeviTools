@@ -792,6 +792,45 @@ main {
   gap: 8px;
   margin: 16px 0;
 }
+.converter-settings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  gap: 16px;
+}
+.converter-card {
+  padding: 16px;
+  min-width: 0;
+}
+.converter-card h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 18px;
+  margin-bottom: 8px;
+}
+.converter-card .field {
+  margin-top: 16px;
+}
+.converter-progress {
+  display: block;
+  width: 100%;
+  height: 8px;
+  margin: 16px 0;
+  accent-color: var(--primary);
+}
+.media-converter .btn {
+  min-height: 44px;
+}
+.media-converter .editor-title .title-row > .btn {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+.media-converter .title-row > div {
+  min-width: 0;
+}
+.media-converter .batch-drop-area p {
+  overflow-wrap: anywhere;
+}
 .compression-result {
   margin: 16px 0;
   overflow-wrap: anywhere;

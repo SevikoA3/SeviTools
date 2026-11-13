@@ -54,6 +54,7 @@ it("offline fingerprint follows bytes and runtime, includes licenses on the firs
       "react-dom",
       "lucide-react",
       "mediabunny",
+      "@mediabunny/aac-encoder",
       "idb-keyval",
       "@fontsource/space-grotesk",
       "@fontsource/ibm-plex-sans",
@@ -65,6 +66,17 @@ it("offline fingerprint follows bytes and runtime, includes licenses on the firs
         "fixture license",
       );
     }
+    await mkdir(
+      path.join(root, "node_modules/@mediabunny/aac-encoder/licenses/ffmpeg"),
+      { recursive: true },
+    );
+    await writeFile(
+      path.join(
+        root,
+        "node_modules/@mediabunny/aac-encoder/licenses/ffmpeg/COPYING.LGPLv2.1",
+      ),
+      "FFmpeg AAC encoder license fixture",
+    );
     await writeFile(path.join(root, "dist/index.html"), "first");
     await mkdir(path.join(root, "dist/models/mirage"), { recursive: true });
     await writeFile(
@@ -123,6 +135,18 @@ it("offline fingerprint follows bytes and runtime, includes licenses on the firs
       readFile(path.join(root, "dist/models/mirage/mirage.cact")),
     ).rejects.toThrow();
     expect(first).toContain("./licenses/react.txt");
+    expect(first).toContain(
+      "./licenses/@mediabunny-aac-encoder-ffmpeg-LGPLv2.1.txt",
+    );
+    expect(
+      await readFile(
+        path.join(
+          root,
+          "dist/licenses/@mediabunny-aac-encoder-ffmpeg-LGPLv2.1.txt",
+        ),
+        "utf8",
+      ),
+    ).toBe("FFmpeg AAC encoder license fixture");
     expect(first).toContain("./THIRD_PARTY_NOTICES.md");
     expect(first).not.toContain("./models/mirage/mirage.cact");
     expect(await build()).toBe(first);

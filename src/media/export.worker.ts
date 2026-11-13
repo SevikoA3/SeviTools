@@ -24,6 +24,7 @@ import { createAudioMixer } from "./audio-mixer";
 import type { ExportRequest } from "./export";
 import { lockTemporaryJob } from "../core/temporary-jobs";
 import { SequentialSampleCursor } from "./sequential-sample";
+import { ensureAacEncoder } from "./aac-encoder";
 
 let cancelled = false,
   busy = false;
@@ -64,6 +65,7 @@ self.onmessage = async (
     const vCodec = format === "mp4" ? "avc" : "vp9";
     const aCodec =
       format === "wav" ? "pcm-s16" : format === "mp4" ? "aac" : "opus";
+    if (hasAudio && format === "mp4") await ensureAacEncoder();
     if (
       isVideo &&
       !(await canEncodeVideo(vCodec, {

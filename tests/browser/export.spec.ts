@@ -74,6 +74,90 @@ test("exports transformed video and frame at requested playhead; cancel then ret
   await expect(page.locator(".editor-status")).toContainText("Export complete");
 });
 
+test("exports MP4 with AAC audio when native AAC encoding is unavailable", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const nativeAudioEncoder = window.AudioEncoder;
+    if (!nativeAudioEncoder) return;
+    window.AudioEncoder = class extends nativeAudioEncoder {
+      static isConfigSupported(config: AudioEncoderConfig) {
+        if (config.codec.startsWith("mp4a"))
+          return Promise.resolve({ supported: false, config });
+        return nativeAudioEncoder.isConfigSupported(config);
+      }
+    } as typeof AudioEncoder;
+  });
+  const source = execFileSync(
+    "ffmpeg",
+    [
+      "-v",
+      "error",
+      "-f",
+      "lavfi",
+      "-i",
+      "testsrc2=size=320x180:rate=30:duration=2",
+      "-f",
+      "lavfi",
+      "-i",
+      "sine=frequency=440:sample_rate=48000:duration=2",
+      "-c:v",
+      "libx264",
+      "-preset",
+      "ultrafast",
+      "-crf",
+      "35",
+      "-c:a",
+      "aac",
+      "-shortest",
+      "-movflags",
+      "frag_keyframe+empty_moov",
+      "-f",
+      "mp4",
+      "pipe:1",
+    ],
+    { maxBuffer: 4 * 1024 * 1024 },
+  );
+  await page.goto("/#video");
+  await page.locator("input[type=file]").setInputFiles({
+    name: "mp4-audio.mp4",
+    mimeType: "video/mp4",
+    buffer: source,
+  });
+  await expect(page.getByLabel("Rotation (°)", { exact: true })).toBeVisible();
+  await page.getByLabel("Rotation (°)", { exact: true }).fill("13.7");
+  await page.getByLabel("Rotation (°)", { exact: true }).blur();
+  await page.getByRole("radio", { name: "Export", exact: true }).click();
+  await page.getByLabel("Export format", { exact: true }).selectOption("mp4");
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export file", exact: true }).click();
+  const file = await download;
+  const output = path.join(fixtures, "video-export-mp4-audio.mp4");
+  await file.saveAs(output);
+  const result = JSON.parse(
+    execFileSync(
+      "ffprobe",
+      [
+        "-v",
+        "error",
+        "-show_entries",
+        "stream=codec_type,codec_name",
+        "-of",
+        "json",
+        output,
+      ],
+      { encoding: "utf8" },
+    ),
+  );
+  expect(result.streams).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ codec_type: "video", codec_name: "h264" }),
+      expect.objectContaining({ codec_type: "audio", codec_name: "aac" }),
+    ]),
+  );
+  await expect(page.locator(".editor-status")).toContainText("Export complete");
+});
+
 test("1080p sequential export preserves expected frame and audio timing", async ({
   page,
 }) => {

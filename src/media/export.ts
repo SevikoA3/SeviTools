@@ -1,5 +1,6 @@
 import { canEncodeAudio, canEncodeVideo } from "mediabunny";
 import type { Project, PCM, Asset } from "../core/project";
+import { ensureAacEncoder } from "./aac-encoder";
 export type ExportFormat = "webm" | "mp4" | "wav" | "ogg";
 export interface ExportRequest {
   project: Project;
@@ -34,11 +35,11 @@ export async function availableFormats(p: Project, bitrate: number) {
     (!audio || (await canEncodeAudio("opus", audioOptions)))
   )
     results.push({ value: "webm", label: "WebM · VP9 / Opus" });
-  if (
-    (await canEncodeVideo("avc", options)) &&
-    (!audio || (await canEncodeAudio("aac", audioOptions)))
-  )
-    results.push({ value: "mp4", label: "MP4 · H.264 / AAC" });
+  if (await canEncodeVideo("avc", options)) {
+    if (audio) await ensureAacEncoder();
+    if (!audio || (await canEncodeAudio("aac", audioOptions)))
+      results.push({ value: "mp4", label: "MP4 · H.264 / AAC" });
+  }
   return results;
 }
 export function startExport(

@@ -19,18 +19,21 @@ Demo media, fake retouching, financial data, avatars, decorative shaders and dem
 
 ## Runtime packages
 
-| Package                       | License                                   | Source                                              |
-| ----------------------------- | ----------------------------------------- | --------------------------------------------------- |
-| React / React DOM             | MIT                                       | https://github.com/facebook/react                   |
-| lucide-react                  | ISC (Lucide), MIT (Feather-derived icons) | https://github.com/lucide-icons/lucide              |
-| idb-keyval                    | Apache-2.0                                | https://github.com/jakearchibald/idb-keyval         |
-| Mediabunny 1.65.2             | MPL-2.0                                   | https://github.com/Vanilagy/mediabunny/tree/v1.65.2 |
-| Space Grotesk                 | SIL Open Font License 1.1                 | https://github.com/floriankarsten/space-grotesk     |
-| IBM Plex Sans / IBM Plex Mono | SIL Open Font License 1.1                 | https://github.com/IBM/plex                         |
+| Package                        | License                                               | Source                                                                   |
+| ------------------------------ | ----------------------------------------------------- | ------------------------------------------------------------------------ |
+| React / React DOM              | MIT                                                   | https://github.com/facebook/react                                        |
+| lucide-react                   | ISC (Lucide), MIT (Feather-derived icons)             | https://github.com/lucide-icons/lucide                                   |
+| idb-keyval                     | Apache-2.0                                            | https://github.com/jakearchibald/idb-keyval                              |
+| Mediabunny 1.65.2              | MPL-2.0                                               | https://github.com/Vanilagy/mediabunny/tree/v1.65.2                      |
+| @mediabunny/aac-encoder 1.65.2 | MPL-2.0; bundled FFmpeg AAC encoder LGPL-2.1-or-later | https://github.com/Vanilagy/mediabunny/tree/v1.65.2/packages/aac-encoder |
+| Space Grotesk                  | SIL Open Font License 1.1                             | https://github.com/floriankarsten/space-grotesk                          |
+| IBM Plex Sans / IBM Plex Mono  | SIL Open Font License 1.1                             | https://github.com/IBM/plex                                              |
 
 Full license texts are copied from installed packages into `dist/licenses/` by the build. Font WOFF/WOFF2 files are bundled locally through Fontsource; no Google Fonts or CDN requests occur at runtime.
 
 Mediabunny is used unmodified. Its MPL-2.0 source is available at the tagged source URL above and through the npm package source files in `node_modules/mediabunny/src`. This notice and the MPL text must accompany distributed builds. Changes to MPL-covered files, if made later, must be distributed as source under MPL-2.0. The surrounding SeviTools application remains MIT.
+
+`@mediabunny/aac-encoder` is used unmodified and bundled for local MP4/AAC export when a browser lacks native AAC encoding. It includes a WASM build of FFmpeg's AAC encoder, licensed under LGPL-2.1-or-later. The package and upstream license texts are copied into `dist/licenses/`; its source and provenance are documented at the package URL above. No media is sent to a server.
 
 ## Signalsmith Stretch
 

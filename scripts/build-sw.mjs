@@ -24,6 +24,7 @@ for (const name of [
   "react-dom",
   "lucide-react",
   "mediabunny",
+  "@mediabunny/aac-encoder",
   "idb-keyval",
   "@fontsource/space-grotesk",
   "@fontsource/ibm-plex-sans",
@@ -38,6 +39,10 @@ for (const name of [
       path.join("dist/licenses", name.replaceAll("/", "-") + ".txt"),
     );
 }
+await copyFile(
+  "node_modules/@mediabunny/aac-encoder/licenses/ffmpeg/COPYING.LGPLv2.1",
+  "dist/licenses/@mediabunny-aac-encoder-ffmpeg-LGPLv2.1.txt",
+);
 await copyFile("THIRD_PARTY_NOTICES.md", "dist/THIRD_PARTY_NOTICES.md");
 // Keep local research downloads out of deploys, even when they exist in public/.
 await rm("dist/models", { recursive: true, force: true });

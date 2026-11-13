@@ -1,4 +1,5 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
+import { availableFormats } from "../src/media/export";
 import { createProject, makeClip, type Asset } from "../src/core/project";
 import { sourceFormat, originalExport } from "../src/core/export-settings";
 const image: Asset = {
@@ -113,5 +114,29 @@ describe("source-preserving export", () => {
         1,
       ),
     ).toBeUndefined();
+  });
+});
+
+describe("MP4 audio encoding", () => {
+  it("offers MP4 with audio when native AAC WebCodecs support is absent", async () => {
+    vi.stubGlobal("VideoEncoder", {
+      isConfigSupported: async (config: VideoEncoderConfig) => ({
+        supported: true,
+        config,
+      }),
+    });
+    vi.stubGlobal("AudioEncoder", {
+      isConfigSupported: async (config: AudioEncoderConfig) => ({
+        supported: !config.codec.startsWith("mp4a"),
+        config,
+      }),
+    });
+    try {
+      const p = project(video);
+      const formats = await availableFormats(p, 4000000);
+      expect(formats.map((format) => format.value)).toContain("mp4");
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

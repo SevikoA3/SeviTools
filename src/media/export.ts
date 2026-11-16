@@ -49,26 +49,45 @@ export function startExport(
   const worker = new Worker(new URL("./export.worker.ts", import.meta.url), {
     type: "module",
   });
+  let settled = false,
+    cancelling = false,
+    cancelTimer: ReturnType<typeof setTimeout> | undefined;
+  let abort = () => {};
+  const stop = () => {
+    settled = true;
+    clearTimeout(cancelTimer);
+    worker.terminate();
+  };
   const promise = new Promise<ExportResult>((resolve, reject) => {
+    abort = () => {
+      stop();
+      reject(new DOMException("Export cancelled", "AbortError"));
+    };
     worker.onmessage = (e) => {
+      if (settled) return;
       const m = e.data;
+      if (cancelling) {
+        if (m.result || m.error) abort();
+        return;
+      }
       if (m.progress !== undefined) onProgress(m.progress);
       if (m.result) {
+        stop();
         resolve(m.result);
-        worker.terminate();
-      }
-      if (m.error) {
+      } else if (m.error) {
+        stop();
         reject(new Error(m.error));
-        worker.terminate();
       }
     };
     worker.onerror = () => {
+      if (settled) return;
+      if (cancelling) return abort();
+      stop();
       reject(
         new Error(
           "Media Worker failed. Try a lower resolution or shorter duration.",
         ),
       );
-      worker.terminate();
     };
     worker.postMessage({
       ...request,
@@ -78,6 +97,10 @@ export function startExport(
   return {
     promise,
     cancel: () => {
+      if (settled || cancelling) return;
+      cancelling = true;
+      // Allow OPFS cleanup first, but don't wait forever on a stalled codec.
+      cancelTimer = setTimeout(abort, 2000);
       worker.postMessage({ cancel: true });
     },
   };

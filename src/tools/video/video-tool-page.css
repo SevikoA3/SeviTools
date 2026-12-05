@@ -1,0 +1,70 @@
+.video-tool-metadata,
+.video-tool-file-list,
+.video-tool-results {
+  display: grid;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+  min-width: 0;
+  padding: var(--space-4);
+}
+.video-tool-metadata h2,
+.video-tool-file-list h2,
+.video-tool-results h2 {
+  margin: 0;
+  font: 600 18px/1.25 var(--font-display);
+}
+.video-tool-metadata dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: var(--space-3) var(--space-4);
+  margin: 0;
+}
+.video-tool-metadata dl > div {
+  min-width: 0;
+}
+.video-tool-metadata dt {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.video-tool-metadata dd,
+.video-tool-file-list li,
+.video-tool-results h3 {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+.video-tool-file-list ol {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-inline-start: 1.5rem;
+}
+.video-tool-options .field-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: var(--space-4);
+}
+.video-tool-flips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+.video-tool-flips label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+}
+.video-tool-flips input {
+  width: 18px;
+  height: 18px;
+}
+.video-tool-results .batch-results {
+  margin: 0;
+}
+@media (min-width: 861px) {
+  .video-tool-metadata,
+  .video-tool-file-list,
+  .video-tool-results {
+    padding: var(--space-6);
+  }
+}

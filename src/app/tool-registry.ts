@@ -17,6 +17,7 @@ import {
 import type { Kind } from "../core/project";
 import type { ToolPageProps } from "../tools/ToolPageProps";
 import { audioTools } from "./audio-tools";
+import { videoTools } from "./video-tool-registry";
 
 export type Tool = {
   id: string;
@@ -139,6 +140,7 @@ export const tools = [
     format: "MP4 / WEBM",
     icon: VolumeX,
   },
+  ...videoTools,
   {
     id: "extract-audio",
     Page: lazy(() => import("../tools/video/extract-audio/ExtractAudioPage")),

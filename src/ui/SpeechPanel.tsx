@@ -19,7 +19,7 @@ export default function SpeechPanel({
   contextKey: string;
   getAudio: () => SpeechInput;
   onBusyChange: (value: boolean) => void;
-  onApply: (blob: Blob) => Promise<void>;
+  onApply?: (blob: Blob) => Promise<void>;
 }) {
   const [ready, setReady] = useState(false),
     [pending, setPending] = useState(false),
@@ -81,15 +81,22 @@ export default function SpeechPanel({
   return (
     <section className="mirage-panel" aria-label="Local speech denoising">
       <h3>GTCRN · speech denoising</h3>
-      <p className="small">
-        The full selected audio source is processed to preserve source in/out
-        coordinates. Downloads and preview playback use only the trimmed
-        section, before gain/fade. Stereo is averaged to mono; runtime
-        resampling to 16 kHz removes high frequencies. This is not for full-band
-        music or vocal separation. Applying the result preserves timing, track,
-        link, gain, mute, and fades. Model + runtime: 13.3 MB; memory use
-        exceeds the download size.
-      </p>
+      {onApply ? (
+        <p className="small">
+          The full selected audio source is processed to preserve source in/out
+          coordinates. Downloads and preview playback use only the trimmed
+          section, before gain/fade. Stereo is averaged to mono; runtime
+          resampling to 16 kHz removes high frequencies. This is not for
+          full-band music or vocal separation. Applying the result preserves
+          timing, track, link, gain, mute, and fades. Model + runtime: 13.3 MB;
+          memory use exceeds the download size.
+        </p>
+      ) : (
+        <p className="small">
+          Speech is downmixed to mono and resampled to 16 kHz. Download the 13.3
+          MB model and runtime once, then process speech locally.
+        </p>
+      )}
       {!ready ? (
         <Button
           disabled={disabled || pending}
@@ -127,7 +134,7 @@ export default function SpeechPanel({
               })
             }
           >
-            Denoise speech clip → WAV
+            {onApply ? "Denoise speech clip → WAV" : "Denoise speech"}
           </Button>
           <Button
             disabled={disabled || pending}
@@ -180,16 +187,18 @@ export default function SpeechPanel({
           >
             Download 16 kHz mono WAV
           </Button>
-          <Button
-            disabled={disabled || pending}
-            onClick={() =>
-              void run(async () => {
-                await onApply(result.sourceWav);
-              })
-            }
-          >
-            Use WAV in clip
-          </Button>
+          {onApply && (
+            <Button
+              disabled={disabled || pending}
+              onClick={() =>
+                void run(async () => {
+                  await onApply(result.sourceWav);
+                })
+              }
+            >
+              Use WAV in clip
+            </Button>
+          )}
         </>
       )}
       <a

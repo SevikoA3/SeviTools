@@ -9,6 +9,75 @@ const image = {
     'from PIL import Image; import sys; im=Image.new("RGBA",(32,20),(0,0,0,0)); im.putpixel((16,10),(20,180,60,255)); im.save(sys.stdout.buffer,format="PNG")',
   ]),
 };
+test("image converter aligns its settings heading, fields and select chevrons", async ({
+  page,
+}) => {
+  await page.goto("/#convert");
+  const settings = page.getByRole("group", { name: "Conversion settings" });
+  const format = settings.getByRole("combobox", {
+    name: "File format",
+    exact: true,
+  });
+  const background = settings.getByRole("combobox", {
+    name: "Background",
+    exact: true,
+  });
+  await expect(format).toBeDisabled();
+  await page.getByLabel("Choose image", { exact: true }).setInputFiles(image);
+  await expect(format).toBeEnabled();
+  await format.focus();
+  await format.press("ArrowDown");
+  await expect(format).toHaveValue("image/jpeg");
+  const geometry = await settings.evaluate((panel) => {
+    const heading = panel.querySelector("legend")!.getBoundingClientRect();
+    const group = panel.getBoundingClientRect();
+    const selects = [...panel.querySelectorAll("select")];
+    return {
+      headingInset: heading.top - group.top,
+      previewGap:
+        group.top -
+        panel.previousElementSibling!.getBoundingClientRect().bottom,
+      leftEdges: selects.map(
+        (select) => select.getBoundingClientRect().left - heading.left,
+      ),
+      chevrons: selects.map((select) => {
+        const field = select.getBoundingClientRect();
+        const icon = select
+          .parentElement!.querySelector("svg")!
+          .getBoundingClientRect();
+        return {
+          end: field.right - icon.right,
+          center: (field.top + field.bottom - icon.top - icon.bottom) / 2,
+        };
+      }),
+    };
+  });
+  expect(geometry.headingInset).toBeGreaterThanOrEqual(16);
+  expect(geometry.previewGap).toBe(16);
+  expect(geometry.leftEdges).toEqual([0, 0]);
+  expect(geometry.chevrons).toEqual([
+    { end: 12, center: 0 },
+    { end: 12, center: 0 },
+  ]);
+  await page.screenshot({
+    path: "validation/converter-spacing-desktop-light.png",
+    animations: "disabled",
+  });
+
+  await page.setViewportSize({ width: 320, height: 770 });
+  await page.getByRole("button", { name: "Dark mode" }).click();
+  await expect(background).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  expect((await format.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await page.screenshot({
+    path: "validation/converter-spacing-mobile-dark.png",
+    animations: "disabled",
+    fullPage: true,
+  });
+});
+
 const video = {
   name: "ordered.mp4",
   mimeType: "video/mp4",
@@ -97,7 +166,7 @@ test("standalone image converter copies eligible sources and encodes alpha and m
     await readFile(await downloaded(page, "Download converted image")),
   ).toEqual(image.buffer);
   await page
-    .getByLabel("Image output format", { exact: true })
+    .getByLabel("File format", { exact: true })
     .selectOption("image/webp");
   expect(inspect(await downloaded(page, "Download converted image"))).toEqual([
     "WEBP",
@@ -106,11 +175,9 @@ test("standalone image converter copies eligible sources and encodes alpha and m
     [0, 0, 0, 0],
   ]);
   await page
-    .getByLabel("Image output format", { exact: true })
+    .getByLabel("File format", { exact: true })
     .selectOption("image/png");
-  await page
-    .getByLabel("Image background", { exact: true })
-    .selectOption("color");
+  await page.getByLabel("Background", { exact: true }).selectOption("color");
   await page.getByLabel("Background color", { exact: true }).fill("#123456");
   expect(inspect(await downloaded(page, "Download converted image"))).toEqual([
     "PNG",
@@ -119,7 +186,7 @@ test("standalone image converter copies eligible sources and encodes alpha and m
     [18, 52, 86, 255],
   ]);
   await page
-    .getByLabel("Image output format", { exact: true })
+    .getByLabel("File format", { exact: true })
     .selectOption("image/jpeg");
   const jpeg = inspect(await downloaded(page, "Download converted image"));
   expect(jpeg.slice(0, 3)).toEqual(["JPEG", 32, 20]);

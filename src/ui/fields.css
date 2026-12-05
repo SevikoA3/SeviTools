@@ -1,0 +1,51 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--muted-foreground);
+  min-width: 0;
+}
+.field input:not([type="range"]),
+.field select {
+  min-height: 44px;
+  width: 100%;
+  min-width: 0;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 12px;
+}
+.select-control {
+  position: relative;
+}
+.select-control select {
+  display: block;
+  appearance: none;
+  padding-inline-end: calc(2 * var(--space-3) + var(--space-4));
+}
+.select-control select:disabled {
+  color: var(--muted-foreground);
+  cursor: not-allowed;
+}
+.select-chevron {
+  position: absolute;
+  inset-inline-end: var(--space-3);
+  inset-block-start: 50%;
+  translate: 0 -50%;
+  pointer-events: none;
+  color: var(--muted-foreground);
+}
+.select-control select:disabled + .select-chevron {
+  opacity: 0.6;
+}
+.field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.field small {
+  font-size: 10px;
+}

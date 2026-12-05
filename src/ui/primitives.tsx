@@ -9,7 +9,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
-import { Search, X, ArrowLeftRight } from "lucide-react";
+import { Search, X, ArrowLeftRight, ChevronDown } from "lucide-react";
 
 export const Button = forwardRef<
   HTMLButtonElement,
@@ -221,18 +221,21 @@ export function SelectField({
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
-      <select
-        id={id}
-        aria-describedby={hint ? `${id}-hint` : undefined}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-      >
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
+      <div className="select-control">
+        <select
+          id={id}
+          aria-describedby={hint ? `${id}-hint` : undefined}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+        >
+          {options.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+        <ChevronDown size={16} className="select-chevron" aria-hidden="true" />
+      </div>
       {hint && <small id={`${id}-hint`}>{hint}</small>}
     </div>
   );

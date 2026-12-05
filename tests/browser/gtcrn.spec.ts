@@ -7,7 +7,7 @@ import {
   expectPinnedDownloads,
   recordRequests,
 } from "./model-network";
-test("GTCRN denoises a real stereo speech clip offline, exports 16k mono and Undo preserves source", async ({
+test("the editor and standalone tool share the offline GTCRN cache", async ({
   page,
   context,
 }) => {
@@ -103,7 +103,31 @@ test("GTCRN denoises a real stereo speech clip offline, exports 16k mono and Und
     "Processing was canceled.",
   );
   page.once("dialog", (d) => d.accept());
-  await panel
+  await page.goto("/#denoise-speech");
+  await page
+    .getByLabel("Choose local audio")
+    .setInputFiles("validation/models/gtcrn/noisy.wav");
+  await page
+    .getByRole("button", { name: "Denoise speech", exact: true })
+    .click();
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download 16 kHz mono WAV" }).click();
+  const standalone = JSON.parse(
+    execFileSync(
+      "python3",
+      ["scripts/check-gtcrn-output.py", (await (await download).path())!],
+      { encoding: "utf8" },
+    ),
+  );
+  expect(standalone.rate).toBe(16000);
+  expect(standalone.channels).toBe(1);
+  expect(standalone.frames).toBe(167680);
+  expect(standalone.improvementDb).toBeGreaterThan(4);
+  await expect(
+    page.getByRole("button", { name: "Use WAV in clip" }),
+  ).toHaveCount(0);
+  page.once("dialog", (d) => d.accept());
+  await page
     .getByRole("button", { name: "Delete GTCRN cache", exact: true })
     .click();
   await expect(install).toBeVisible();

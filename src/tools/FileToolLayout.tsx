@@ -17,11 +17,13 @@ export function FileToolLayout({
   onBack,
   children,
   fileLabel = "Choose local file",
+  multiple = false,
 }: {
   title: string;
   accept: string;
   hint: string;
   fileLabel?: string;
+  multiple?: boolean;
   tool: FileControls;
   onBack: () => void;
   children?: ReactNode;
@@ -39,26 +41,32 @@ export function FileToolLayout({
           onClick={() => tool.input.current?.click()}
           disabled={tool.busy}
         >
-          Choose file
+          {multiple ? "Choose files" : "Choose file"}
         </Button>
         <input
           ref={tool.input}
           type="file"
           aria-label={fileLabel}
           accept={accept}
+          multiple={multiple}
           hidden
           onChange={(event) => {
-            tool.choose(event.currentTarget.files?.[0]);
+            const [file, ...rest] = Array.from(event.currentTarget.files ?? []);
+            tool.choose(file, multiple ? rest : []);
             event.currentTarget.value = "";
           }}
         />
       </header>
       <section
-        aria-label="Drop a file here"
+        aria-label={multiple ? "Drop files here" : "Drop a file here"}
         className={`panel batch-drop-area file-drop-area ${tool.drop.active ? "drag-active" : ""}`}
         {...tool.drop.handlers}
       >
-        <p>{tool.source?.file.name ?? "Drop a file here"}</p>
+        <p>
+          {multiple
+            ? "Drop files here"
+            : (tool.source?.file.name ?? "Drop a file here")}
+        </p>
         <p className="small muted-text">{hint}</p>
       </section>
       {children}

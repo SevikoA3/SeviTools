@@ -61,7 +61,7 @@ test("batch accepts multiple dropped files and retains files from earlier drops"
   await page.goto("/#batch-convert");
   await drop(page, ".batch-drop-area", ["one.png", "two.png"]);
   await drop(page, ".batch-drop-area", ["three.png"]);
-  await expect(page.getByRole("listitem")).toHaveCount(3);
+  await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(3);
   await page
     .getByRole("button", { name: "Convert pending files", exact: true })
     .click();
@@ -121,7 +121,7 @@ for (const route of ["compress", "batch-convert"]) {
         .click();
       await drop(page, ".batch-drop-area", ["must-not-append.png"]);
       await expect(page.locator(".editor-status")).toContainText("1 ready");
-      await expect(page.getByRole("listitem")).toHaveCount(1);
+      await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(1);
     }
   });
 }

@@ -3,8 +3,16 @@ import { LIMITS } from "../media/limits";
 import { useFileDrop } from "../ui/useFileDrop";
 
 export function useFileTool<Source, Result>(
-  read: (file: File, signal: AbortSignal) => Promise<Source>,
+  read: (
+    file: File,
+    signal: AbortSignal,
+    additionalFiles: File[],
+  ) => Promise<Source>,
   onDirtyChange: (dirty: boolean) => void,
+  {
+    multiple = false,
+    disabled = false,
+  }: { multiple?: boolean; disabled?: boolean } = {},
 ) {
   const [source, setSource] = useState<{ file: File; data: Source }>();
   const [result, setResult] = useState<Result>();
@@ -14,7 +22,14 @@ export function useFileTool<Source, Result>(
   const input = useRef<HTMLInputElement>(null);
   const dirty = busy || Boolean(source);
 
-  useEffect(() => () => active.current?.abort(), []);
+  useEffect(
+    () => () => {
+      const controller = active.current;
+      active.current = undefined;
+      controller?.abort();
+    },
+    [],
+  );
   useEffect(() => {
     onDirtyChange(dirty);
     if (!dirty) return;
@@ -39,17 +54,21 @@ export function useFileTool<Source, Result>(
             : "Could not process this file.",
         );
     } finally {
-      active.current = undefined;
-      if (!controller.signal.aborted) setBusy(false);
+      if (active.current === controller) {
+        active.current = undefined;
+        setBusy(false);
+      }
     }
   }
 
-  function choose(file?: File) {
-    if (!file || active.current) return;
+  function choose(file?: File, additionalFiles: File[] = []) {
+    if (!file || active.current || disabled) return;
     void run(async (signal) => {
-      if (file.size > LIMITS.fileBytes)
+      if (
+        [file, ...additionalFiles].some((item) => item.size > LIMITS.fileBytes)
+      )
         throw new Error("Choose a file smaller than 256 MiB.");
-      const data = await read(file, signal);
+      const data = await read(file, signal, additionalFiles);
       if (!signal.aborted) {
         setResult(undefined);
         setSource({ file, data });
@@ -57,7 +76,10 @@ export function useFileTool<Source, Result>(
     });
   }
 
-  const drop = useFileDrop(([file]) => choose(file), busy);
+  const drop = useFileDrop(
+    ([file, ...rest]) => choose(file, multiple ? rest : []),
+    busy || disabled,
+  );
   return {
     source,
     result,
@@ -66,6 +88,7 @@ export function useFileTool<Source, Result>(
     input,
     drop,
     choose,
+    cancel: () => active.current?.abort(),
     clearResult: () => setResult(undefined),
     process(
       operation: (

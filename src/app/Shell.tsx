@@ -1,9 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
 import {
-  LayoutGrid,
-  Image,
-  Film,
-  AudioLines,
   Search,
   Sun,
   Moon,
@@ -15,15 +11,18 @@ import {
 } from "lucide-react";
 import { AppSidebarNav, Button, SearchCommand } from "../ui/primitives";
 import { tools } from "./tool-registry";
+import WorkspaceNav from "./WorkspaceNav";
 
 export default function Shell({
   title,
   active,
+  route,
   navigate,
   children,
 }: {
   title: string;
   active: string;
+  route: string;
   navigate: (id: string) => void;
   children: ReactNode;
 }) {
@@ -61,12 +60,6 @@ export default function Shell({
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, []);
-  const navItems = [
-    { id: "home", label: "All tools", icon: <LayoutGrid size={19} /> },
-    { id: "images", label: "Image", icon: <Image size={19} /> },
-    { id: "videos", label: "Video", icon: <Film size={19} /> },
-    { id: "audios", label: "Audio", icon: <AudioLines size={19} /> },
-  ];
   return (
     <div className="app">
       <a
@@ -90,7 +83,7 @@ export default function Shell({
           </span>
         </a>
         <div className="nav-section-label">WORKSPACE</div>
-        <AppSidebarNav items={navItems} active={active} onNavigate={navigate} />
+        <WorkspaceNav route={route} category={active} navigate={navigate} />
         <div className="sidebar-divider" />
         <div className="nav-section-label">ON THIS DEVICE</div>
         <AppSidebarNav

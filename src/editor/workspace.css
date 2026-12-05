@@ -646,37 +646,6 @@ input:disabled {
   font-size: 12px;
   padding: 0 8px;
 }
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 11px;
-  color: var(--muted-foreground);
-  min-width: 0;
-}
-.field input:not([type="range"]),
-.field select {
-  min-height: 44px;
-  width: 100%;
-  padding: 0 10px;
-  border: 1px solid var(--input);
-  border-radius: 2px;
-  background: var(--card);
-  color: var(--foreground);
-  min-width: 0;
-  font-size: 12px;
-}
-.field select {
-  padding-right: 4px;
-}
-.field-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-.field small {
-  font-size: 10px;
-}
 .range-field > div {
   display: flex;
   justify-content: space-between;

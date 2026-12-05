@@ -64,14 +64,14 @@ export default function ImageConverterPage({
         className="panel file-tool-settings"
         disabled={!sourced || tool.busy}
       >
-        <legend>Image output</legend>
+        <legend>Conversion settings</legend>
         {sourced && (
           <p className="small muted-text">
             {sourced.width} × {sourced.height} px
           </p>
         )}
         <SelectField
-          label="Image output format"
+          label="File format"
           value={selected}
           onChange={(value) => setFormat(value as ImageFormat)}
           options={formats}
@@ -87,7 +87,7 @@ export default function ImageConverterPage({
           />
         )}
         <SelectField
-          label="Image background"
+          label="Background"
           value={background}
           onChange={setBackground}
           options={[

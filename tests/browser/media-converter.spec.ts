@@ -88,7 +88,7 @@ test("converts a local MP4 to an available video format and hands it to video tr
   ).toEqual([]);
 });
 
-test("extracts audio from local MP4 and opens the audio editor for optional trimming", async ({
+test("extracts audio from local MP4 and opens the standalone audio trimmer", async ({
   page,
 }) => {
   await page.goto("/#extract-audio");
@@ -128,16 +128,15 @@ test("extracts audio from local MP4 and opens the audio editor for optional trim
     expect.objectContaining({ codec_type: "audio" }),
   ]);
   await page.getByRole("button", { name: "Trim extracted audio" }).click();
-  await expect(page.locator(".timeline-clip[data-kind=audio]")).toHaveCount(1);
-  await page.getByLabel("Selection start (s)", { exact: true }).fill("1");
-  await page.getByLabel("Selection start (s)", { exact: true }).blur();
-  await page.getByLabel("Selection end (s)", { exact: true }).fill("3");
-  await page.getByLabel("Selection end (s)", { exact: true }).blur();
-  await page
-    .getByRole("button", { name: "Apply selection", exact: true })
-    .click();
+  await expect(page).toHaveURL(/#trim-audio$/);
+  await expect(page.locator(".timeline")).toHaveCount(0);
+  await page.getByLabel("Start time (s)", { exact: true }).fill("1");
+  await page.getByLabel("Start time (s)", { exact: true }).blur();
+  await page.getByLabel("End time (s)", { exact: true }).fill("3");
+  await page.getByLabel("End time (s)", { exact: true }).blur();
+  await page.getByRole("button", { name: "Trim audio", exact: true }).click();
   const trimmed = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Export file", exact: true }).click();
+  await page.getByRole("button", { name: "Download WAV", exact: true }).click();
   const duration = Number(
     execFileSync(
       "ffprobe",

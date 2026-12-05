@@ -11,12 +11,14 @@ import {
   Grid2X2,
   Palette,
   Volume2,
+  VolumeX,
   type LucideIcon,
 } from "lucide-react";
 import type { Kind } from "../core/project";
 import type { ToolPageProps } from "../tools/ToolPageProps";
+import { audioTools } from "./audio-tools";
 
-type Tool = {
+export type Tool = {
   id: string;
   kind: Kind;
   label: string;
@@ -39,6 +41,12 @@ export const projectEditors = [
     Page: lazy(() => import("../tools/video/editor/VideoEditorPage")),
     kind: "video" as const,
     label: "Video editor",
+  },
+  {
+    id: "audio",
+    Page: lazy(() => import("../tools/audio/studio/AudioStudioPage")),
+    kind: "audio" as const,
+    label: "Audio studio",
   },
 ];
 
@@ -120,15 +128,16 @@ export const tools = [
     icon: ScanLine,
   },
   {
-    id: "audio",
-    Page: lazy(() => import("../tools/audio/studio/AudioStudioPage")),
-    kind: "audio",
-    label: "Audio studio",
-    hint: "Trim, fades, and multitrack mixing",
-    description:
-      "Mix audio, adjust volume and fades, and keep each track editable.",
-    format: "WAV / CODEC CHECKED",
-    icon: AudioLines,
+    id: "remove-video-audio",
+    Page: lazy(
+      () => import("../tools/video/remove-audio/RemoveVideoAudioPage"),
+    ),
+    kind: "video",
+    label: "Remove video audio",
+    hint: "Remove all audio tracks and keep the picture",
+    description: "Save the primary video stream without audio or re-encoding.",
+    format: "MP4 / WEBM",
+    icon: VolumeX,
   },
   {
     id: "extract-audio",
@@ -193,4 +202,5 @@ export const tools = [
     format: "HEX",
     icon: Palette,
   },
+  ...audioTools,
 ] satisfies Tool[];

@@ -14,6 +14,7 @@ export interface LoadedAsset {
 export async function loadAsset(
   file: File,
   existingPCMBytes = 0,
+  signal?: AbortSignal,
 ): Promise<LoadedAsset> {
   if (file.size > LIMITS.fileBytes)
     throw new Error(
@@ -76,7 +77,7 @@ export async function loadAsset(
         throw new Error(
           "Decoded audio exceeds the 96 MiB budget for the entire project.",
         );
-      pcm = await decodePCM(file, LIMITS.pcmBytes - existingPCMBytes);
+      pcm = await decodePCM(file, LIMITS.pcmBytes - existingPCMBytes, signal);
     }
     const kind: Kind = video ? "video" : "audio";
     const sourceMime = (await input.getMimeType()).split(";")[0];

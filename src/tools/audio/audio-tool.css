@@ -1,0 +1,26 @@
+.audio-tool-preview,
+.audio-tool-result audio {
+  display: block;
+  width: min(100%, 28rem);
+}
+.audio-tool-result {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.audio-tool-settings .audio-waveform {
+  height: 96px;
+}
+.audio-mix-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+  padding-block: 12px;
+}
+.audio-mix-row > strong {
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
+}

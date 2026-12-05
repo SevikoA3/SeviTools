@@ -48,13 +48,6 @@
   gap: 8px;
   margin: 16px 0;
 }
-.converter-card {
-  padding: 16px;
-  min-width: 0;
-}
-.converter-card .field {
-  margin-top: 16px;
-}
 .converter-progress {
   display: block;
   width: 100%;

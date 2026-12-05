@@ -37,9 +37,18 @@ test("batch conversion processes separate files and continues after a corrupt im
     .getByRole("button", { name: "Convert pending files", exact: true })
     .click();
   await expect(page.locator(".editor-status")).toContainText("2 ready");
-  const first = page.getByRole("listitem").filter({ hasText: "first.png" });
-  const broken = page.getByRole("listitem").filter({ hasText: "broken.png" });
-  const last = page.getByRole("listitem").filter({ hasText: "last.png" });
+  const first = page
+    .getByRole("main")
+    .getByRole("listitem")
+    .filter({ hasText: "first.png" });
+  const broken = page
+    .getByRole("main")
+    .getByRole("listitem")
+    .filter({ hasText: "broken.png" });
+  const last = page
+    .getByRole("main")
+    .getByRole("listitem")
+    .filter({ hasText: "last.png" });
   await expect(broken).toContainText("Failed");
   await expect(last).toContainText("Ready");
   for (const [row, width, height] of [
@@ -59,7 +68,7 @@ test("batch conversion processes separate files and continues after a corrupt im
     expect(result).toEqual(["WEBP", width, height]);
   }
   await broken.getByRole("button", { name: "Remove", exact: true }).click();
-  await expect(page.getByRole("listitem")).toHaveCount(2);
+  await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(2);
   await page
     .getByLabel("Batch output format", { exact: true })
     .selectOption("image/png");
@@ -130,7 +139,10 @@ test("batch cancellation preserves completed files and retries the rest sequenti
   await page
     .getByRole("button", { name: "Convert pending files", exact: true })
     .click();
-  const first = page.getByRole("listitem").filter({ hasText: "first.png" });
+  const first = page
+    .getByRole("main")
+    .getByRole("listitem")
+    .filter({ hasText: "first.png" });
   await expect(first).toContainText("Ready");
   await page.getByRole("button", { name: "Cancel batch", exact: true }).click();
   await expect(page.locator(".editor-status")).toContainText("Batch cancelled");
@@ -138,7 +150,10 @@ test("batch cancellation preserves completed files and retries the rest sequenti
     first.getByRole("button", { name: "Download", exact: true }),
   ).toBeEnabled();
   await expect(
-    page.getByRole("listitem").filter({ hasText: "last.png" }),
+    page
+      .getByRole("main")
+      .getByRole("listitem")
+      .filter({ hasText: "last.png" }),
   ).toContainText("Pending");
   await page
     .getByRole("button", { name: "Convert pending files", exact: true })
@@ -163,6 +178,8 @@ test("queue overflow preserves previously added files", async ({ page }) => {
       Array.from({ length: 20 }, (_, i) => image(`extra-${i}.png`, 2, 2)),
     );
   await expect(page.locator(".editor-status")).toContainText("Queue limit");
-  await expect(page.getByRole("listitem")).toHaveCount(1);
-  await expect(page.getByRole("listitem")).toContainText("retained.png");
+  await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(1);
+  await expect(page.getByRole("main").getByRole("listitem")).toContainText(
+    "retained.png",
+  );
 });

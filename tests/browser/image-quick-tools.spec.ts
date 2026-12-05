@@ -38,13 +38,15 @@ test("image and video navigation shows focused tools and keeps project bookmarks
     page.getByRole("link", { name: /Image editor|Video editor/ }),
   ).toHaveCount(0);
   await page.getByRole("button", { name: "Image", exact: true }).click();
-  await expect(page.getByRole("link", { name: /Crop image/ })).toBeVisible();
+  await expect(
+    page.getByRole("main").getByRole("link", { name: /Crop image/ }),
+  ).toBeVisible();
   await expect(page.getByRole("link", { name: /Video converter/ })).toHaveCount(
     0,
   );
   await page.getByRole("button", { name: "Video", exact: true }).click();
   await expect(
-    page.getByRole("link", { name: /Video converter/ }),
+    page.getByRole("main").getByRole("link", { name: /Video converter/ }),
   ).toBeVisible();
   await expect(page.getByRole("link", { name: /Crop image/ })).toHaveCount(0);
   await page.goto("/#video");

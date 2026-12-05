@@ -8,6 +8,7 @@
 @import "./ui/dialog.css";
 @import "./tools/workflow.css";
 @import "./editor/workspace.css";
+@import "./ui/fields.css";
 @import "./editor/timeline/timeline.css";
 @import "./editor/workspace-help.css";
 @import "./pages/settings.css";

@@ -70,7 +70,7 @@ export default function Mp4ToolPage({
       : "extracted audio";
   const Icon = video ? FileVideo : FileAudio;
   return (
-    <div className="editor media-converter">
+    <div className="editor file-tool media-converter">
       <header className="editor-title">
         <div className="title-row">
           <Button variant="ghost" aria-label="Back to tools" onClick={onBack}>
@@ -110,7 +110,7 @@ export default function Mp4ToolPage({
         </p>
       </section>
       {probe && options.length > 0 && (
-        <fieldset className="panel converter-card" disabled={busy}>
+        <fieldset className="panel file-tool-settings" disabled={busy}>
           <legend>{video ? "Video output" : "Audio output"}</legend>
           {trimOnly && preview && (
             <>
@@ -176,7 +176,7 @@ export default function Mp4ToolPage({
                   <Button
                     onClick={() =>
                       onOpenTool(
-                        video ? "trim-video" : "audio",
+                        video ? "trim-video" : "trim-audio",
                         new File([result.blob], result.name, {
                           type: result.format.mime,
                         }),

@@ -20,8 +20,8 @@ export default function AudioWaveform({
   loaded: LoadedAsset;
   clip: Clip;
   selection: AudioSelection;
-  time: number;
-  width: number;
+  time?: number;
+  width?: number;
   disabled: boolean;
   onChange: (selection: AudioSelection) => void;
 }) {
@@ -74,7 +74,8 @@ export default function AudioWaveform({
     else value += ["ArrowLeft", "ArrowDown"].includes(event.key) ? -step : step;
     setEdge(edge, Number(value.toFixed(4)));
   };
-  const sourceTime = clip.in + time - clip.start;
+  const sourceTime =
+    time === undefined ? undefined : clip.in + time - clip.start;
   return (
     <div className="audio-preview" style={{ width }}>
       <div className="audio-source-name" title={loaded.asset.name}>
@@ -98,13 +99,15 @@ export default function AudioWaveform({
               width: `${percent(selection.end - selection.start)}%`,
             }}
           />
-          {sourceTime >= clip.in && sourceTime <= clip.out && (
-            <div
-              className="audio-source-playhead"
-              style={{ left: `${percent(sourceTime)}%` }}
-              aria-hidden="true"
-            />
-          )}
+          {sourceTime !== undefined &&
+            sourceTime >= clip.in &&
+            sourceTime <= clip.out && (
+              <div
+                className="audio-source-playhead"
+                style={{ left: `${percent(sourceTime)}%` }}
+                aria-hidden="true"
+              />
+            )}
           {(["start", "end"] as const).map((edge) => (
             <button
               key={edge}
@@ -165,8 +168,8 @@ export default function AudioWaveform({
         {(selection.end - selection.start).toFixed(2)} s
       </p>
       <p id={hintId} className="audio-range-hint small muted-text">
-        Drag the handles or use arrow keys. Set exact times in Edit. Escape
-        cancels a drag.
+        Drag the handles or use arrow keys. Use the time fields for exact
+        values. Escape cancels a drag.
       </p>
     </div>
   );

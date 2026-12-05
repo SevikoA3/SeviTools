@@ -2,7 +2,7 @@
 
 A browser-local workbench for image, video, and audio editing, with optional user-triggered local AI. Built as a static React, TypeScript, and Vite PWA. Media processing and inference run on your device, not on an application server.
 
-**Status: work in progress.** The editor foundation and four limited local AI integrations are available; many requested tools are still partial, missing, or blocked. Do not treat shared editor controls or catalog labels as proof that a standalone tool is finished.
+**Status: work in progress.** Choose Image, Video, or Audio in the sidebar to browse the dedicated tools. Four local AI integrations have limited fixture-based validation.
 
 ## Run locally
 
@@ -22,14 +22,19 @@ npm run preview -- --port 4174 --strictPort
 
 Open `http://127.0.0.1:4174`. `dist/` is a static build, not a processing server. The service worker requires a secure context (HTTPS or localhost). WebCodecs, Canvas, Web Audio, Workers, OPFS, codecs, and formats depend on browser support. Export options are gated by runtime codec checks.
 
-## Current editor foundation
+## Standalone tools
 
-- **Images:** import PNG/JPEG/WebP; free position, resize, rotation, and flip; brightness/contrast/saturation/grayscale; numeric source crop and preset/custom aspect ratios; output format/quality; compare actual before/after images. Crop changes also set the output dimensions to the source-pixel crop dimensions. Direct-manipulation crop handles, sharpen, metadata tools, collage/grid, OCR, watermark, and redact/blur tools are not implemented yet.
-- **Image compressor:** its own page with actual encoded-size measurement, quality or target-size mode, proportional output dimensions, and download of the exact measured bytes. PNG has fixed lossless encoding; JPEG/WebP target searches do not automatically resize or change formats. A target is not guaranteed, and encoded output may be larger than the source.
-- **Batch Image Converter:** its own page for sequential PNG/JPEG/WebP conversion, separate results/downloads, cancel/retry, and failure recovery. Original dimensions are preserved. The queue holds up to 20 files/256 MiB of sources and 128 MiB of encoded results. Batch compression-to-target, resize, and metadata workflows remain incomplete.
+- **Image:** crop by free selection, aspect ratio, or pixel coordinates. Resize by pixels, percentage, or presets, with crop-to-fill, padding, and stretch. Convert or compress individual PNG, JPEG, and WebP images, convert batches, clean JPEG EXIF/XMP location metadata, and extract a color palette.
+- **Video:** trim a time range, convert a local MP4, extract a frame, build a contact sheet, or remove audio from an MP4 or WebM without re-encoding the primary video stream.
+- **Audio:** trim, split, remove a section, join or mix multiple files, change volume, apply fades, shift pitch, normalize peaks, convert to WAV or available Ogg Opus, extract audio from MP4, and denoise speech with GTCRN. Extracted audio can go directly to Trim Audio.
+- **Limits:** codec support is checked locally. The audio editing tools export 48 kHz stereo WAV by default. Remove Video Audio supports up to 180 seconds and 48 MiB of output. The image batch converter holds up to 20 files, 256 MiB of sources, and 128 MiB of results.
+
+## Saved projects
+
+- **Bookmarks:** `#image`, `#video`, and `#audio` open the original workspaces for local saved projects.
+- **Images:** import PNG/JPEG/WebP; free position, resize, rotation, and flip; brightness/contrast/saturation/grayscale; numeric source crop and preset/custom aspect ratios; output format/quality; compare actual before/after images. Crop changes also set the output dimensions to the source-pixel crop dimensions.
 - **Video:** local import with linked audio when available, live timeline scrubbing, trim/split, reverse, unlink/edit audio independently, extract the current playhead frame, compose, and export locally. Select a video clip and choose **Edit → Reverse video** to reverse its current source range and any linked audio. Unlinked audio stays unchanged. Reverse creates a local WebM copy at 30 fps with VP9/Opus, requires available local encoders and one free asset slot, and retains the original for Undo. Limits: 180 seconds, 2,073,600 pixels, 48 MiB encoded output, and the shared decoded-audio budget. Re-encoding may change quality; repeated reversal is not lossless. Speed change, GIF conversion, frame batches, and a dedicated merge flow are not implemented yet.
-- **Video & audio converter:** a standalone tool in All tools for local MP4 input. Convert video or extract its primary audio, download the result, or optionally open it in the video/audio editor for trimming. Candidate containers are MP4, MOV, MKV, WebM, MPEG-TS, WAV, Ogg, M4A, AAC, MP3, and FLAC; only combinations with available local encoders appear. This is not universal format support. Input limits: 256 MiB, 180 seconds, and 2,073,600 pixels. Conversion re-encodes at 30 fps, with 48 kHz stereo audio when present. Each encoded result is capped at 48 MiB, not total browser memory. The editor may require explicitly choosing a different available export format after trimming a copy-only source container.
-- **Audio:** multitrack timeline, offset, trim/split, gain/mute/fades, a shared preview clock, and mixed export. Recording, normalization, speed/pitch, silence tools, and dedicated conversion/compression/merge flows are not implemented yet.
+- **Audio:** multitrack timeline, offset, trim/split, gain/mute/fades, tempo-preserving pitch, a shared preview clock, and mixed export.
 - **Transform:** eight resize handles, numeric controls, and arbitrary rotation. Holding `Shift` while resizing constrains the ratio around the media center; the persistent ratio switch alone keeps the opposite anchor. Preview zoom is view-only.
 - **Magnet:** persistent toggle, `S` shortcut outside inputs/dialogs, temporary `Alt` bypass, and alignment guides. Numeric edits are not forced to snap.
 - **File drop:** image compressor accepts one source; batch conversion appends multiple files. Video/audio files can be dropped directly onto a compatible timeline lane at the pointer time, respecting zoom/scroll and magnet. Video retains linked source audio at the same start/track number. Multiple files are placed sequentially; overlap does not replace existing clips. Over-limit files are rejected without silent trimming. Import buttons and preview drop remain available.

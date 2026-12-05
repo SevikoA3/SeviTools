@@ -80,17 +80,19 @@
     flex-direction: column;
   }
   .app-sidebar {
-    position: static;
+    --sidebar-row-height: 67px;
+    position: relative;
     width: 100%;
     padding: 0 16px;
-    flex-direction: row;
-    align-items: center;
-    height: 68px;
+    overflow: visible;
     border-right: 0;
     border-bottom: 1px solid var(--border);
     gap: 16px;
   }
   .brand {
+    position: absolute;
+    inset: 0 auto auto 16px;
+    height: var(--sidebar-row-height);
     font-size: 20px;
     padding: 0;
     gap: 8px;
@@ -107,11 +109,45 @@
   .app-sidebar > .sidebar-nav:last-of-type {
     display: none;
   }
-  .app-sidebar > .sidebar-nav {
-    flex: 1;
-    flex-direction: row;
-    justify-content: flex-end;
-    gap: 2px;
+  .app-sidebar > .workspace-nav {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) repeat(4, 44px);
+    align-items: center;
+    grid-template-rows: var(--sidebar-row-height) auto;
+    gap: 0;
+  }
+  .workspace-nav > button {
+    grid-column: 2;
+  }
+  .workspace-nav button {
+    grid-row: 1;
+  }
+  .sidebar-category {
+    display: contents;
+  }
+  .sidebar-category:nth-child(2) > button {
+    grid-column: 3;
+  }
+  .sidebar-category:nth-child(3) > button {
+    grid-column: 4;
+  }
+  .sidebar-category:nth-child(4) > button {
+    grid-column: 5;
+  }
+  .sidebar-tool-panel {
+    grid-column: 1 / -1;
+  }
+  .sidebar-tools {
+    display: flex;
+    overflow-x: auto;
+    gap: 4px;
+    border: 0;
+    margin: 0;
+    padding: 3px 4px 6px;
+    white-space: nowrap;
+  }
+  .sidebar-tools a {
+    min-height: 44px;
   }
   .sidebar-nav button {
     width: 44px;
@@ -120,6 +156,16 @@
   }
   .sidebar-nav button span {
     display: none;
+  }
+  .sidebar-category > button {
+    position: relative;
+  }
+  .sidebar-chevron {
+    position: absolute;
+    inset-inline-end: 2px;
+    inset-block-end: 7px;
+    width: 10px;
+    height: 10px;
   }
   .app-main {
     margin: 0;
@@ -503,6 +549,9 @@
   .app-sidebar {
     gap: 4px;
     padding-inline: 8px;
+  }
+  .app-sidebar .brand {
+    inset-inline-start: 8px;
   }
   .editor-grid:has(> .timeline .timeline-clip) .preview-panel > .panel-head {
     flex-wrap: nowrap;

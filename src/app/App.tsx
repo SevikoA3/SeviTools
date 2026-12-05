@@ -39,7 +39,7 @@ function getRoute() {
 export default function App() {
   const [route, setRoute] = useState(getRoute);
   const [handoff, setHandoff] = useState<{
-    kind: "trim-video" | "audio";
+    kind: "trim-video" | "trim-audio";
     file: File;
   }>();
   const bypassDirty = useRef(false);
@@ -76,9 +76,8 @@ export default function App() {
     return () => window.removeEventListener("hashchange", change);
   }, []);
 
-  const tool =
-    tools.find((item) => item.id === route) ??
-    projectEditors.find((item) => item.id === route);
+  const catalogTool = tools.find((item) => item.id === route);
+  const tool = catalogTool ?? projectEditors.find((item) => item.id === route);
   const title = tool?.label ?? titles[route] ?? titles.home;
   useEffect(() => {
     document.title =
@@ -91,7 +90,8 @@ export default function App() {
   return (
     <Shell
       title={title}
-      active={tool ? `${tool.kind}s` : route}
+      route={route}
+      active={catalogTool ? `${catalogTool.kind}s` : route}
       navigate={navigate}
     >
       <EditorBoundary key={route}>

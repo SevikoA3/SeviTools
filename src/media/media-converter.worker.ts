@@ -21,7 +21,11 @@ import {
   type OutputFormat,
 } from "mediabunny";
 import { LIMITS } from "./limits";
-import type { ConversionFormat, MediaProbe } from "./media-converter";
+import type {
+  ConversionFormat,
+  MediaProbe,
+  TrimRange,
+} from "./media-converter";
 import { assertConversionTracks } from "./media-converter";
 
 const maxOutputBytes = 48 * 1024 * 1024;
@@ -29,6 +33,7 @@ type Request = {
   mode?: "probe" | "convert";
   file?: File;
   format?: ConversionFormat;
+  trim?: TrimRange;
 };
 type Preset = ConversionFormat & {
   videoCodec?: "avc" | "hevc" | "av1" | "vp9" | "vp8";
@@ -286,10 +291,23 @@ async function probe(file: File): Promise<MediaProbe> {
     input.dispose();
   }
 }
-async function convert(file: File, selected: ConversionFormat) {
+async function convert(
+  file: File,
+  selected: ConversionFormat,
+  trim?: TrimRange,
+) {
   // Repeat the source/codec checks in this independent worker. A caller cannot
   // bypass limits or use stale options from a previous source.
   const details = await probe(file);
+  if (
+    trim &&
+    (!Number.isFinite(trim.start) ||
+      !Number.isFinite(trim.end) ||
+      trim.start < 0 ||
+      trim.end <= trim.start ||
+      trim.end > details.duration)
+  )
+    throw new Error("Choose a start time before the end, within the video.");
   if (
     ![...details.videoFormats, ...details.audioFormats].some(
       (item) => item.id === selected.id && item.track === selected.track,
@@ -326,6 +344,7 @@ async function convert(file: File, selected: ConversionFormat) {
       tracks: "primary",
       showWarnings: false,
       copy: false,
+      trim,
       ...(selected.track === "video"
         ? {
             video: {
@@ -369,13 +388,13 @@ async function convert(file: File, selected: ConversionFormat) {
   }
 }
 self.onmessage = async (event: MessageEvent<Request>) => {
-  const { file, format, mode } = event.data;
+  const { file, format, mode, trim } = event.data;
   if (!file || !mode) return;
   try {
     if (mode === "probe") self.postMessage({ probe: await probe(file) });
     else {
       if (!format) throw new Error("Select an output format.");
-      await convert(file, format);
+      await convert(file, format, trim);
     }
   } catch (error) {
     self.postMessage({

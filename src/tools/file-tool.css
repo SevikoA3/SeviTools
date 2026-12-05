@@ -1,0 +1,29 @@
+.file-tool {
+  max-width: 920px;
+}
+.file-tool .editor-title .title-row > .btn {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+.file-tool .batch-drop-area {
+  overflow-wrap: anywhere;
+}
+.file-tool-settings {
+  min-width: 0;
+  padding: var(--space-4);
+}
+.file-tool-settings > .field + .field,
+.file-tool-settings > .field-grid,
+.file-tool-settings > .field-grid + .field,
+.file-tool-settings > .switch-field {
+  margin-top: var(--space-3);
+}
+.file-tool .editor-status:empty {
+  display: none;
+}
+.file-tool-preview {
+  display: block;
+  max-width: 100%;
+  max-height: 60dvh;
+  object-fit: contain;
+}

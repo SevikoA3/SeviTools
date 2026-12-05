@@ -6,7 +6,8 @@ test("catalog filters, keyboard command, persistent dark mode, mobile touch targ
 }) => {
   await page.goto("/");
   await page.getByPlaceholder("Search tools…").fill("frame");
-  await expect(page.locator(".tool-card")).toHaveCount(1);
+  await expect(page.getByRole("link", { name: /Extract frame/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Audio studio/ })).toHaveCount(0);
   await page.getByRole("button", { name: "Dark mode" }).click();
   await page.reload();
   await expect(page.locator("html")).toHaveClass(/dark/);

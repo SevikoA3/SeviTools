@@ -26,8 +26,24 @@ self.onmessage = async (
     image = await createImageBitmap(file);
     if (image.width * image.height > LIMITS.imagePixels)
       throw new Error("Image exceeds the 16-megapixel limit.");
-    const width = s.width ?? image.width;
-    const height = s.height ?? image.height;
+    const crop = s.crop ?? {
+      x: 0,
+      y: 0,
+      width: image.width,
+      height: image.height,
+    };
+    if (
+      ![crop.x, crop.y, crop.width, crop.height].every(Number.isInteger) ||
+      crop.x < 0 ||
+      crop.y < 0 ||
+      crop.width < 1 ||
+      crop.height < 1 ||
+      crop.x + crop.width > image.width ||
+      crop.y + crop.height > image.height
+    )
+      throw new Error("The crop must fit inside the image.");
+    const width = s.width ?? crop.width;
+    const height = s.height ?? crop.height;
     if (
       ![width, height].every(
         (n) => Number.isInteger(n) && n >= 1 && n <= 8192,
@@ -40,11 +56,28 @@ self.onmessage = async (
     canvas = new OffscreenCanvas(width, height);
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Local image rendering is unavailable.");
-    if (s.format === "image/jpeg") {
-      ctx.fillStyle = "#ffffff";
+    if (s.background || s.format === "image/jpeg") {
+      ctx.fillStyle = s.background ?? "#ffffff";
       ctx.fillRect(0, 0, width, height);
     }
-    ctx.drawImage(image, 0, 0, width, height);
+    const scale = Math.min(width / crop.width, height / crop.height);
+    const drawWidth =
+      s.fit === "contain" ? Math.max(1, Math.round(crop.width * scale)) : width;
+    const drawHeight =
+      s.fit === "contain"
+        ? Math.max(1, Math.round(crop.height * scale))
+        : height;
+    ctx.drawImage(
+      image,
+      crop.x,
+      crop.y,
+      crop.width,
+      crop.height,
+      Math.floor((width - drawWidth) / 2),
+      Math.floor((height - drawHeight) / 2),
+      drawWidth,
+      drawHeight,
+    );
     image.close();
     image = undefined;
     const encode = async (quality: number): Promise<CompressionResult> => {

@@ -190,6 +190,7 @@ test("approved spring motion is present for controls and absent with reduced mot
 }) => {
   page.on("dialog", (dialog) => dialog.accept());
   await page.goto("/");
+  await expect(page.getByRole("tab", { name: "All tools" })).toBeVisible();
   const styles = async () =>
     page.evaluate(() => {
       const transition = (element: Element, prop: string) =>
@@ -250,6 +251,7 @@ test("approved spring motion is present for controls and absent with reduced mot
 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
+  await expect(page.getByRole("tab", { name: "All tools" })).toBeVisible();
   const reduced = await styles();
   for (const control of ["button", "card"])
     expect(

@@ -16,7 +16,7 @@ test("a failed editor module shows recovery actions without removing the app she
   });
   await page.goto("/");
   await page.evaluate(() => localStorage.setItem("recovery-test", "keep"));
-  await page.getByRole("button", { name: "Video", exact: true }).click();
+  await page.goto("/#video");
   await expect(
     page.getByRole("heading", { name: "Editor failed to load", exact: true }),
   ).toBeVisible();

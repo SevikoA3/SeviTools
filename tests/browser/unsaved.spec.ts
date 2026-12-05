@@ -26,7 +26,7 @@ test("declining navigation preserves the editor and unsaved changes; saving remo
     "saved in this browser",
   );
   await page.getByRole("button", { name: "Video", exact: true }).click();
-  await expect(page).toHaveURL(/#video$/);
+  await expect(page).toHaveURL(/#videos$/);
   expect(dialogs).toEqual(["confirm"]);
 });
 

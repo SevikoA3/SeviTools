@@ -1,0 +1,47 @@
+.crop-preview {
+  position: relative;
+  margin: var(--space-6) auto;
+  width: calc(100% - 44px);
+  user-select: none;
+}
+.crop-preview img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.crop-selection {
+  position: absolute;
+  outline: 1px solid white;
+  box-shadow: 0 0 0 1px #11151a;
+}
+.crop-move,
+.crop-handle {
+  position: absolute;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  touch-action: none;
+}
+.crop-move {
+  inset: 0;
+  cursor: move;
+}
+.crop-handle {
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  cursor: nwse-resize;
+}
+.crop-handle::after {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border: 1px solid #11151a;
+  background: white;
+}
+.crop-handle:nth-of-type(3),
+.crop-handle:nth-of-type(4) {
+  cursor: nesw-resize;
+}

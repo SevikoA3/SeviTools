@@ -29,7 +29,8 @@ test("cold cache, offline editor, reduced motion, mobile transform and honest AI
   });
   await context.setOffline(true);
   await page.reload();
-  await page.locator('a.tool-card[href="#image"]').click();
+  await expect(page.getByRole("link", { name: /Crop image/ })).toBeVisible();
+  await page.goto("/#image");
   await page
     .locator("input[type=file]")
     .setInputFiles(path.resolve("tests/fixtures/image.png"));

@@ -3,7 +3,7 @@ import { Button } from "./primitives";
 import { hasModel, installModel, removeModel } from "../ai/model-cache";
 import { SELFIE } from "../ai/selfie-manifest";
 import { segmentPerson, type SelfieResult } from "../ai/selfie";
-import { download } from "../media/preview";
+import { download } from "../media/download";
 import { BIREFNET } from "../ai/birefnet-manifest";
 import { segmentBackground } from "../ai/birefnet";
 export default function SelfiePanel({

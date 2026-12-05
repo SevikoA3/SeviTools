@@ -7,7 +7,7 @@ import {
   analyzeMirage,
   type MirageResult,
 } from "../ai/mirage";
-import { download } from "../media/preview";
+import { download } from "../media/download";
 export default function MiragePanel({
   getImage,
   onBusyChange,

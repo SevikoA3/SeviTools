@@ -1,0 +1,171 @@
+.settings-page {
+  max-width: 1050px;
+  margin: auto;
+  padding: 40px;
+}
+.settings-page > p {
+  margin-top: 16px;
+  max-width: 75ch;
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+.storage-card {
+  padding: 24px;
+  margin-top: 24px;
+}
+.storage-card h2 {
+  margin: 12px 0;
+}
+.storage-card p {
+  font-size: 13px;
+  color: var(--muted-foreground);
+  margin: 12px 0;
+}
+.storage-card .btn {
+  margin: 12px 12px 0 0;
+}
+.ai-notice {
+  display: flex;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--input);
+  background: var(--card);
+  margin: 24px 0;
+  font-size: 13px;
+}
+.model-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.model-card {
+  padding: 20px;
+}
+.model-card header {
+  display: flex;
+  gap: 12px;
+  align-items: start;
+  justify-content: space-between;
+}
+.model-card h2 {
+  font-size: 17px;
+}
+.blocked-label {
+  font: 500 8px var(--font-mono);
+  padding: 4px 5px;
+  border: 1px solid var(--border);
+}
+.model-card p {
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.model-card .mono {
+  font-size: 11px;
+  margin-top: 12px;
+}
+.model-card .blocker {
+  display: flex;
+  gap: 8px;
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+.model-card a {
+  font-size: 11px;
+  color: var(--primary);
+  display: inline-block;
+  margin-top: 12px;
+}
+.compare-modal {
+  width: min(900px, calc(100% - 32px));
+  max-height: 90dvh;
+  padding: 0;
+  border: 0;
+  background: var(--card);
+  color: var(--foreground);
+}
+.compare-modal[open] {
+  animation: dialog-enter var(--duration-spring) var(--ease-spring) both;
+}
+.compare-modal::backdrop {
+  background: rgba(17, 21, 26, 0.55);
+}
+.compare-modal > .panel {
+  width: min(900px, 100%);
+  max-height: 90dvh;
+  overflow: auto;
+}
+.compare-modal .panel-head {
+  padding-right: 0;
+}
+.compare-modal .panel-head > button {
+  align-self: stretch;
+  margin-left: auto;
+  border-radius: 0;
+}
+.compare-modal .panel-head > button:focus-visible {
+  outline-offset: -4px;
+}
+.compare-wrap {
+  padding: 16px;
+}
+.compare {
+  position: relative;
+  aspect-ratio: 16/10;
+  touch-action: none;
+  user-select: none;
+  cursor: ew-resize;
+  overflow: hidden;
+  background: var(--muted);
+}
+.compare img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.compare-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--primary);
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.compare-line svg {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 10px;
+  background: var(--card);
+  border: 1px solid var(--primary);
+  width: 44px;
+  height: 44px;
+}
+.before-label,
+.after-label {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 4px 8px;
+  background: var(--card);
+  font-size: 11px;
+  border: 1px solid var(--border);
+}
+.after-label {
+  left: auto;
+  right: 12px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}

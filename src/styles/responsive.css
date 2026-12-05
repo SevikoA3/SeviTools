@@ -1,0 +1,559 @@
+@media (min-width: 1500px) {
+  .editor-grid {
+    grid-template-columns: 200px minmax(0, 1fr) 280px;
+  }
+  .preview-stage {
+    min-height: 500px;
+  }
+}
+@media (max-width: 1200px) {
+  .catalog {
+    padding: 32px 24px;
+  }
+  .tool-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .catalog-stamp {
+    display: none;
+  }
+  .editor-grid {
+    grid-template-columns: minmax(0, 1fr) 240px;
+    grid-template-areas: "assets assets" "preview inspector" "timeline timeline";
+  }
+  .assets-panel {
+    grid-area: assets;
+  }
+  .asset-content {
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .asset-content > .btn {
+    width: auto;
+  }
+  .asset-content > .small {
+    margin-left: auto;
+    max-width: 240px;
+    font-size: 10px;
+  }
+  .asset-row {
+    display: none;
+  }
+  .preview-stage {
+    min-height: 360px;
+    padding: 28px;
+  }
+  .local-label {
+    display: none;
+  }
+}
+@media (max-width: 860px) {
+  .editor-grid:has(> .timeline) .timeline > .panel-head {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0;
+    padding-block: 0;
+  }
+  .editor-grid:has(> .timeline) .timeline-heading {
+    grid-column: 1;
+    display: flex;
+    gap: 8px;
+  }
+  .editor-grid:has(> .timeline) .timeline-heading small {
+    display: inline;
+  }
+  .editor-grid:has(> .timeline) .timeline-track-actions {
+    grid-column: 2;
+    grid-row: 1;
+    margin-left: 0;
+  }
+  .editor-grid:has(> .timeline) .timeline .icon-group {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .editor-grid:has(> .timeline)
+    .timeline
+    .icon-group[aria-label="Timeline tools"] {
+    grid-column: 1;
+  }
+  .app {
+    flex-direction: column;
+  }
+  .app-sidebar {
+    position: static;
+    width: 100%;
+    padding: 0 16px;
+    flex-direction: row;
+    align-items: center;
+    height: 68px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+    gap: 16px;
+  }
+  .brand {
+    font-size: 20px;
+    padding: 0;
+    gap: 8px;
+  }
+  .brand-mark {
+    width: 30px;
+    height: 30px;
+    font-size: 26px;
+  }
+  .brand-caption,
+  .nav-section-label,
+  .sidebar-divider,
+  .sidebar-bottom,
+  .app-sidebar > .sidebar-nav:last-of-type {
+    display: none;
+  }
+  .app-sidebar > .sidebar-nav {
+    flex: 1;
+    flex-direction: row;
+    justify-content: flex-end;
+    gap: 2px;
+  }
+  .sidebar-nav button {
+    width: 44px;
+    padding: 10px;
+    justify-content: center;
+  }
+  .sidebar-nav button span {
+    display: none;
+  }
+  .app-main {
+    margin: 0;
+    width: 100%;
+  }
+  .app-topbar {
+    height: 52px;
+    padding: 0 20px;
+  }
+  .local-indicator {
+    margin-right: 4px;
+    font-size: 10px;
+  }
+  .topbar-actions {
+    gap: 0;
+  }
+  .topbar-actions kbd {
+    display: none;
+  }
+  .topbar-actions .btn {
+    padding: 0 10px;
+  }
+  .breadcrumb {
+    font-size: 10px;
+    gap: 8px;
+  }
+  .catalog {
+    padding: 28px 20px;
+  }
+  .catalog-heading {
+    margin-bottom: 24px;
+  }
+  .catalog-heading p {
+    font-size: 13px;
+    max-width: 34ch;
+  }
+  .catalog-heading .eyebrow {
+    font-size: 9px;
+  }
+  .tool-card {
+    padding: 20px 20px 0;
+    min-height: 240px;
+  }
+  .app-statusbar {
+    padding: 8px 20px;
+    gap: 12px;
+    font-size: 7px;
+  }
+  .app-statusbar > span:nth-child(2) {
+    display: none;
+  }
+  .editor {
+    padding: 20px 16px;
+  }
+  .editor-title {
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+    gap: 12px;
+  }
+  .editor-title h1 {
+    font-size: 24px;
+  }
+  .editor-title .title-row > .btn {
+    display: none;
+  }
+  .editor-actions {
+    margin-left: auto;
+  }
+  .editor-actions > .btn:not(.primary) {
+    padding: 0 10px;
+  }
+  .editor-actions > .btn:not(.primary) > span {
+    display: none;
+  }
+  .editor-grid {
+    grid-template-columns: 1fr;
+    grid-template-areas: "assets" "preview" "timeline" "inspector";
+  }
+  .asset-content {
+    padding: 8px;
+    gap: 4px;
+  }
+  .asset-content > .small {
+    display: none;
+  }
+  .preview-stage {
+    min-height: 300px;
+    padding: 32px;
+  }
+  .inspector-content {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .inspector-content h3,
+  .inspector-content > p,
+  .inspector-content > details,
+  .inspector-content > .frame-export {
+    grid-column: 1/-1;
+  }
+  .inspector-content > .field-grid {
+    grid-column: 1/-1;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .inspector-content > .field-grid:has(.field:nth-child(3)) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .inspector > .segmented {
+    max-width: 320px;
+  }
+  .field-grid {
+    gap: 12px;
+  }
+  .editor-status {
+    flex-wrap: wrap;
+    font-size: 11px;
+  }
+  .settings-page {
+    padding: 28px 20px;
+  }
+  .settings-page h1 {
+    font-size: 28px;
+  }
+  .model-list {
+    grid-template-columns: 1fr;
+  }
+  .timeline .panel-head > span {
+    display: block;
+  }
+  .timeline .panel-head small {
+    display: block;
+  }
+  .timeline .panel-head {
+    padding-right: 8px;
+  }
+}
+@media (max-width: 520px) {
+  .tool-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .tool-card {
+    min-height: 226px;
+  }
+  .tool-card-top {
+    margin-bottom: 20px;
+  }
+  .tool-card p {
+    max-width: 40ch;
+  }
+  .tabs {
+    gap: 22px;
+  }
+  .tabs button {
+    font-size: 12px;
+  }
+  .catalog-filter .result-count {
+    font-size: 8px;
+  }
+  .catalog-footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .local-banner {
+    padding: 16px;
+    gap: 12px;
+  }
+  .banner-icon {
+    padding-right: 12px;
+  }
+  .local-banner h3 {
+    font-size: 12px;
+  }
+  .local-banner p {
+    font-size: 11px;
+  }
+  .brand-caption {
+    display: none;
+  }
+  .app-sidebar {
+    gap: 8px;
+  }
+  .app-sidebar > .sidebar-nav {
+    gap: 0;
+  }
+  .brand {
+    font-size: 18px;
+  }
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+  }
+  .local-indicator span {
+    display: none;
+  }
+  .app-topbar {
+    padding-inline: 16px;
+  }
+  .preview-stage {
+    min-height: 260px;
+    padding: 28px;
+  }
+  .editor-title {
+    align-items: center;
+  }
+  .editor-actions {
+    gap: 0;
+  }
+  .editor-actions .btn {
+    padding: 0 10px;
+  }
+  .editor-actions .primary {
+    padding: 0 12px;
+  }
+  .editor-actions > .btn:not(.primary) {
+    display: inline-flex;
+  }
+  .inspector-content > .field-grid,
+  .inspector-content > .field-grid:has(.field:nth-child(3)) {
+    grid-template-columns: 1fr 1fr;
+  }
+  .preview-toolbar {
+    gap: 6px;
+    padding: 8px;
+  }
+  .preview-toolbar .btn {
+    padding: 0 10px;
+  }
+  .preview-toolbar > .field {
+    flex-basis: 90px;
+  }
+  .preview-toolbar > span {
+    font-size: 10px;
+  }
+  .editor-title h1 {
+    font-size: 22px;
+  }
+  .title-row .eyebrow {
+    font-size: 7px;
+  }
+  .catalog h1 {
+    font-size: 29px;
+  }
+  .model-card header {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .settings-page > .small {
+    font-size: 12px;
+  }
+}
+@media (max-width: 1200px) {
+  .preview-toolbar:has(> input) {
+    grid-template-columns: 44px 44px max-content;
+  }
+  .preview-toolbar:has(> input) > .magnet-button {
+    grid-column: auto;
+  }
+  .preview-toolbar:has(> input) > input {
+    grid-column: 1/-1;
+  }
+}
+@media (min-width: 861px) {
+  .editor-grid:has(> .timeline) {
+    height: calc(100dvh - 184px);
+    min-height: 440px;
+    grid-template-columns: 144px minmax(0, 1fr) 240px;
+    grid-template-areas: "assets preview inspector" "timeline timeline timeline";
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .editor-grid:has(> .timeline) > .assets-panel {
+    grid-column: auto;
+    max-height: 100%;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+  .editor-grid:has(> .timeline) .asset-content {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .editor-grid:has(> .timeline) > .preview-panel {
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .editor-grid:has(> .timeline) .preview-panel > .panel-head,
+  .editor-grid:has(> .timeline) .preview-toolbar {
+    flex-shrink: 0;
+  }
+  .editor-grid:has(> .timeline) .preview-stage {
+    flex: 1;
+    min-height: 0;
+    padding: 16px;
+  }
+  .editor-grid:has(> .timeline) .audio-preview {
+    min-height: 0;
+  }
+  .editor-grid:has(> .timeline) .timeline-scroll {
+    max-height: 200px;
+    overflow: auto;
+  }
+}
+@media (max-width: 860px) {
+  .editor:has(.editor-grid > .timeline .timeline-clip) {
+    padding-top: 8px;
+  }
+  .editor:has(.editor-grid > .timeline .timeline-clip) .editor-title {
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .editor:has(.editor-grid > .timeline .timeline-clip) .editor-title .eyebrow {
+    display: none;
+  }
+  .editor:has(.editor-grid > .timeline .timeline-clip) .editor-title h1 {
+    font-size: 20px;
+  }
+  .editor-grid:has(> .timeline .timeline-clip) {
+    grid-template-areas: "preview" "timeline" "inspector" "assets";
+  }
+  .editor-grid:has(> .timeline .timeline-clip) .preview-panel {
+    height: clamp(180px, calc(100dvh - 580px), 480px);
+    display: flex;
+    flex-direction: column;
+  }
+  .editor-grid:has(> .timeline .timeline-clip) .preview-panel > .panel-head {
+    min-height: 40px;
+    flex-shrink: 0;
+  }
+  .editor-grid:has(> .timeline .timeline-clip) .preview-stage {
+    flex: 1;
+    min-height: 0;
+    padding: 12px 28px;
+  }
+  .editor-grid:has(> .timeline .timeline-clip) .audio-preview .waveform {
+    height: 40px;
+  }
+  .editor-grid:has(> .timeline .timeline-clip) .audio-preview .mono {
+    margin-top: 4px;
+  }
+  .editor-grid:has(> .timeline .timeline-clip) .preview-toolbar {
+    flex-shrink: 0;
+    grid-template-columns: 44px 44px max-content minmax(40px, 1fr);
+  }
+  .editor-grid:has(> .timeline .timeline-clip) .preview-toolbar > input {
+    grid-column: auto;
+  }
+  .editor-grid:has(> .timeline .timeline-clip) .timeline-scroll {
+    max-height: 184px;
+    overflow: auto;
+  }
+  .editor-grid:has(> .timeline .timeline-clip) .timeline-row {
+    min-height: 56px;
+  }
+  .editor-grid:has(> .timeline .timeline-clip) .track-label {
+    grid-template-rows: 20px 44px;
+  }
+  .editor-grid:has(> .timeline .timeline-clip)
+    .timeline-row[data-track-kind="video"]
+    .track-label {
+    grid-template-rows: 1fr;
+  }
+  .editor-grid:has(> .timeline .timeline-clip)
+    .timeline-row[data-track-kind="video"]
+    .track-name,
+  .editor-grid:has(> .timeline .timeline-clip)
+    .timeline-row[data-track-kind="video"]
+    .track-mute {
+    grid-row: 1;
+  }
+  .editor-grid:has(> .timeline .timeline-clip) .timeline-clip {
+    top: 5px;
+    height: 44px;
+  }
+  .editor-grid:has(> .timeline .timeline-clip) .timeline-clip .waveform {
+    inset-block-start: 18px;
+    height: 20px;
+  }
+}
+@media (max-width: 360px) {
+  .app-sidebar {
+    gap: 4px;
+    padding-inline: 8px;
+  }
+  .editor-grid:has(> .timeline .timeline-clip) .preview-panel > .panel-head {
+    flex-wrap: nowrap;
+    padding-inline: 4px;
+  }
+  .editor-grid:has(> .timeline .timeline-clip)
+    .preview-panel
+    > .panel-head
+    > span {
+    display: block;
+    font-size: 11px;
+  }
+  .editor-grid:has(> .timeline .timeline-clip)
+    .preview-panel
+    > .panel-head
+    small {
+    display: block;
+    font-size: 8px;
+    white-space: nowrap;
+  }
+  .editor-grid:has(> .timeline .timeline-clip) .preview-toolbar {
+    gap: 4px;
+  }
+  .editor-grid:has(> .timeline .timeline-clip) .timecode-field {
+    flex-direction: row;
+    align-items: center;
+    font-size: 9px;
+  }
+  .editor-grid:has(> .timeline .timeline-clip) .preview-stage {
+    padding-block: 4px;
+  }
+}
+@media (max-width: 860px) {
+  .editor-grid:has(.audio-stage)
+    .preview-panel
+    > .panel-head:has(.preview-zoom) {
+    flex-wrap: wrap;
+  }
+  .editor-grid:has(.audio-stage) .preview-panel > .panel-head > span {
+    display: none;
+  }
+  .editor-grid:has(.audio-stage) .preview-panel > .panel-head {
+    padding: 0 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *:before,
+  *:after {
+    scroll-behavior: auto !important;
+    transition: none !important;
+    animation: none !important;
+  }
+}

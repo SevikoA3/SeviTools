@@ -1,7 +1,7 @@
 import { useId, useRef, type KeyboardEvent } from "react";
 import { clamp, type Clip } from "../core/project";
 import type { LoadedAsset } from "../media/assets";
-import { Waveform } from "./Timeline";
+import { Waveform } from "../editor/timeline/ClipWaveform";
 
 export interface AudioSelection {
   start: number;

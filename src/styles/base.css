@@ -1,0 +1,107 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font: 400 15px/1.6 var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+button,
+a,
+input,
+select {
+  -webkit-tap-highlight-color: transparent;
+}
+button {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.42;
+}
+a {
+  color: inherit;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 500;
+  line-height: 1.2;
+}
+h1 {
+  font-size: clamp(29px, 2.4vw, 36px);
+  letter-spacing: -0.035em;
+  font-weight: 600;
+}
+h2 {
+  font-size: 20px;
+  letter-spacing: -0.025em;
+}
+h3 {
+  font-size: 17px;
+  letter-spacing: -0.01em;
+}
+svg {
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+a {
+  text-decoration: none;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+::selection {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.mono,
+kbd,
+output,
+input[type="number"] {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.small,
+small {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.muted-text {
+  color: var(--muted-foreground);
+}
+.eyebrow,
+.nav-section-label,
+.tool-category,
+.tool-card-bottom,
+.catalog-stamp,
+.local-label,
+.build-label,
+.app-statusbar {
+  font: 500 10px/1.5 var(--font-mono);
+  letter-spacing: 0.07em;
+}
+.eyebrow {
+  color: var(--muted-foreground);
+  margin-bottom: 12px;
+}

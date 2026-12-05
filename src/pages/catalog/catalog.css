@@ -1,0 +1,212 @@
+.catalog {
+  max-width: 1264px;
+  margin: auto;
+  padding: 42px 40px 32px;
+}
+.catalog-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 28px;
+}
+.catalog-heading p {
+  color: var(--muted-foreground);
+  font-size: 14px;
+  margin-top: 10px;
+}
+.catalog-stamp {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted-foreground);
+  font-size: 8px;
+  white-space: nowrap;
+}
+.catalog-search {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--card);
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  height: 56px;
+  padding: 0 16px;
+}
+.catalog-search:focus-within {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.catalog-search svg {
+  color: var(--muted-foreground);
+}
+.catalog-search input {
+  background: transparent;
+  border: 0;
+  outline: none;
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  height: 100%;
+}
+.catalog-search input:focus-visible {
+  outline: none;
+}
+.catalog-search kbd {
+  width: 23px;
+  text-align: center;
+}
+.catalog-filter {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 24px;
+  border-bottom: 1px solid var(--border);
+}
+.tabs {
+  display: flex;
+  gap: 24px;
+}
+.tabs button {
+  min-height: 48px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  padding: 0 0 10px;
+  margin-bottom: -1px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  transition:
+    color var(--duration-fast) var(--ease),
+    border-color var(--duration-fast) var(--ease);
+}
+.tabs button[aria-selected="true"] {
+  border-bottom-color: var(--primary);
+  color: var(--foreground);
+  font-weight: 500;
+}
+.result-count {
+  color: var(--muted-foreground);
+  font-size: 9px;
+  letter-spacing: 0.05em;
+}
+.tool-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 24px;
+}
+.tool-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 244px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 22px 22px 0;
+  transition: border-color var(--duration-fast) var(--ease);
+}
+.tool-card:hover {
+  border-color: var(--primary);
+}
+.tool-card-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.tool-icon {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
+}
+.tool-category {
+  font-size: 9px;
+  color: var(--muted-foreground);
+}
+.tool-arrow {
+  margin-left: auto;
+  color: var(--muted-foreground);
+}
+.tool-card h2 {
+  font-size: 19px;
+  letter-spacing: -0.025em;
+  margin-bottom: 10px;
+}
+.tool-card p {
+  font-size: 13px;
+  color: var(--muted-foreground);
+  line-height: 1.6;
+  margin-bottom: 20px;
+  max-width: 31ch;
+}
+.tool-card-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+  border-top: 1px solid var(--border);
+  min-height: 42px;
+  font-size: 8px;
+  color: var(--muted-foreground);
+}
+.tool-card:hover .tool-card-bottom svg,
+.tool-card:hover .tool-arrow {
+  color: var(--primary);
+}
+.tool-card .tool-arrow {
+  transition: transform var(--duration-spring) var(--ease-spring);
+}
+.tool-card:hover .tool-arrow {
+  transform: translateX(2px);
+}
+.local-banner {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  border: 1px solid var(--border);
+  padding: 20px 24px;
+  margin-top: 24px;
+  background: transparent;
+  border-radius: var(--radius-lg);
+}
+.banner-icon {
+  border-right: 1px solid var(--border);
+  padding-right: 20px;
+  color: var(--muted-foreground);
+}
+.local-banner h3 {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 500;
+  margin-bottom: 5px;
+}
+.local-banner p {
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.local-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  white-space: nowrap;
+  color: var(--muted-foreground);
+  font-size: 8px;
+}
+.catalog-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 24px;
+  font-size: 10px;
+  color: var(--muted-foreground);
+  gap: 12px;
+}
+.catalog-footer a:hover {
+  text-decoration: underline;
+}

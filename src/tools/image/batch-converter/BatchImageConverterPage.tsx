@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Download, Upload } from "lucide-react";
-import { Button, RangeField, SelectField } from "./primitives";
+import { Button, RangeField, SelectField } from "../../../ui/primitives";
 import {
   startImageCompression,
   type ImageFormat,
-} from "../media/image-compression";
-import { download } from "../media/preview";
-import { useFileDrop } from "./useFileDrop";
+} from "../../../media/image-compression";
+import { download } from "../../../media/download";
+import { useFileDrop } from "../../../ui/useFileDrop";
 
 type Entry = {
   id: number;
@@ -19,10 +19,12 @@ type Entry = {
 const sourceLimit = 256 * 1048576;
 const resultLimit = 128 * 1048576;
 
-export default function BatchImageConverter({
+export default function BatchImageConverterPage({
+  title,
   onBack,
   onDirtyChange,
 }: {
+  title: string;
   onBack: () => void;
   onDirtyChange: (dirty: boolean) => void;
 }) {
@@ -168,7 +170,7 @@ export default function BatchImageConverter({
           </Button>
           <div>
             <div className="eyebrow">LOCAL IMAGE TOOL</div>
-            <h1>Batch Image Converter</h1>
+            <h1>{title}</h1>
           </div>
         </div>
         <Button disabled={busy} onClick={() => input.current?.click()}>

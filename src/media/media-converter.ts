@@ -15,6 +15,7 @@ export type MediaProbe = {
   audioFormats: ConversionFormat[];
 };
 export type ConversionResult = { blob: Blob; size: number };
+export type TrimRange = { start: number; end: number };
 type WorkerMessage = {
   probe?: MediaProbe;
   result?: ConversionResult;
@@ -76,6 +77,7 @@ export function startMediaConversion(
   file: File,
   format: ConversionFormat,
   onProgress: (progress: number) => void,
+  trim?: TrimRange,
 ) {
   const worker = createWorker();
   let abort: () => void = () => {};
@@ -104,7 +106,7 @@ export function startMediaConversion(
       );
       worker.terminate();
     };
-    worker.postMessage({ mode: "convert", file, format });
+    worker.postMessage({ mode: "convert", file, format, trim });
   });
   // No files are written by this worker. Termination also aborts codecs during
   // initialization, when cooperative conversion cancellation is not yet ready.

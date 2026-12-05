@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Download, Upload } from "lucide-react";
-import { Button, RangeField, SelectField } from "./primitives";
-import { download } from "../media/preview";
-import { useFileDrop } from "./useFileDrop";
-import { LIMITS } from "../media/limits";
+import { Button, RangeField, SelectField } from "../../../ui/primitives";
+import { download } from "../../../media/download";
+import { useFileDrop } from "../../../ui/useFileDrop";
+import { LIMITS } from "../../../media/limits";
 import {
   startImageCompression,
   type CompressionResult,
   type ImageFormat,
-} from "../media/image-compression";
+} from "../../../media/image-compression";
 
 type Source = { file: File; width: number; height: number; url: string };
 const formatChoices = [
@@ -16,10 +16,12 @@ const formatChoices = [
   { value: "image/jpeg", label: "JPEG · lossy" },
   { value: "image/webp", label: "WebP · lossy" },
 ];
-export default function ImageCompressor({
+export default function ImageCompressorPage({
+  title,
   onBack,
   onDirtyChange,
 }: {
+  title: string;
   onBack: () => void;
   onDirtyChange: (dirty: boolean) => void;
 }) {
@@ -200,7 +202,7 @@ export default function ImageCompressor({
           </Button>
           <div>
             <div className="eyebrow">LOCAL IMAGE TOOL</div>
-            <h1>Image compressor</h1>
+            <h1>{title}</h1>
           </div>
         </div>
         <Button onClick={() => fileInput.current?.click()} disabled={busy}>

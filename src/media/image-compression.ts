@@ -1,9 +1,14 @@
+import type { PixelCrop } from "../core/image-crop";
+
 export type ImageFormat = "image/png" | "image/jpeg" | "image/webp";
 export interface CompressionSettings {
   width?: number;
   height?: number;
   format: ImageFormat;
   quality: number;
+  background?: string;
+  crop?: PixelCrop;
+  fit?: "contain";
   targetBytes?: number;
 }
 export interface CompressionResult {

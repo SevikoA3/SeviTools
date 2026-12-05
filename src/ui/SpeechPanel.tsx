@@ -7,7 +7,7 @@ import {
   type SpeechInput,
   type SpeechResult,
 } from "../ai/gtcrn";
-import { download } from "../media/preview";
+import { download } from "../media/download";
 export default function SpeechPanel({
   disabled,
   contextKey,

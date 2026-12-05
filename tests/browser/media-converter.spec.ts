@@ -7,9 +7,10 @@ test("converts a local MP4 to an available video format and hands it to video tr
 }) => {
   const requests: string[] = [];
   page.on("request", (request) => requests.push(request.url()));
-  await page.goto("/#media-convert");
+  await page.goto("/#video-convert");
+  const localOrigin = new URL(page.url()).origin;
   await expect(
-    page.getByRole("heading", { name: "Video & audio converter" }),
+    page.getByRole("heading", { name: "Video converter" }),
   ).toBeVisible();
   await page
     .getByLabel("Choose MP4 video")
@@ -50,16 +51,18 @@ test("converts a local MP4 to an available video format and hands it to video tr
     expect.arrayContaining([expect.objectContaining({ codec_type: "audio" })]),
   );
   await page.getByRole("button", { name: "Trim converted video" }).click();
-  await expect(page.locator(".timeline-clip[data-kind=video]")).toHaveCount(1);
-  const sourceOut = page.getByLabel("Source out (s)", { exact: true });
+  await expect(page).toHaveURL(/#trim-video$/);
+  await expect(
+    page.getByRole("heading", { name: "Trim video", exact: true }),
+  ).toBeVisible();
+  const sourceOut = page.getByLabel("End time (s)", { exact: true });
   await sourceOut.fill("2");
   await sourceOut.blur();
-  // Editor preserves the source container. Explicitly select its available
-  // re-encoder when the converted container (for example MKV) is copy-only.
-  await page.getByRole("radio", { name: "Export", exact: true }).click();
-  await page.getByLabel("Export format", { exact: true }).selectOption("webm");
+  await page.getByRole("button", { name: "Trim video", exact: true }).click();
   const trimmed = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Export file", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Download trimmed video", exact: true })
+    .click();
   const trimmedFile = await trimmed;
   const duration = Number(
     execFileSync(
@@ -80,8 +83,7 @@ test("converts a local MP4 to an available video format and hands it to video tr
   expect(duration).toBeLessThan(2.1);
   expect(
     requests.filter(
-      (url) =>
-        !url.startsWith("http://127.0.0.1:4174/") && !url.startsWith("blob:"),
+      (url) => !url.startsWith("blob:") && new URL(url).origin !== localOrigin,
     ),
   ).toEqual([]);
 });
@@ -89,7 +91,7 @@ test("converts a local MP4 to an available video format and hands it to video tr
 test("extracts audio from local MP4 and opens the audio editor for optional trimming", async ({
   page,
 }) => {
-  await page.goto("/#media-convert");
+  await page.goto("/#extract-audio");
   await page
     .getByLabel("Choose MP4 video")
     .setInputFiles(path.join(fixtures, "video.mp4"));
@@ -157,7 +159,7 @@ test("extracts audio from local MP4 and opens the audio editor for optional trim
 test("rejects non-video input with a clear recoverable error", async ({
   page,
 }) => {
-  await page.goto("/#media-convert");
+  await page.goto("/#video-convert");
   await page
     .getByLabel("Choose MP4 video")
     .setInputFiles(path.join(fixtures, "voice.wav"));
@@ -172,7 +174,7 @@ test("rejects non-video input with a clear recoverable error", async ({
 test("settings stay locked during conversion; cancellation can retry without losing the source", async ({
   page,
 }) => {
-  await page.goto("/#media-convert");
+  await page.goto("/#video-convert");
   await page
     .getByLabel("Choose MP4 video")
     .setInputFiles(path.join(fixtures, "video.mp4"));
@@ -181,17 +183,16 @@ test("settings stay locked during conversion; cancellation can retry without los
     .getByRole("button", { name: "Convert video", exact: true })
     .click();
   await expect(page.getByLabel("Video output format")).toBeDisabled();
-  await expect(page.getByLabel("Audio output format")).toBeDisabled();
   await page
     .getByRole("button", { name: "Cancel conversion", exact: true })
     .click();
   await expect(page.locator(".editor-status")).toContainText(/cancelled/i);
   await expect(page.getByLabel("Video output format")).toBeEnabled();
   await page
-    .getByRole("button", { name: "Extract audio", exact: true })
+    .getByRole("button", { name: "Convert video", exact: true })
     .click();
   await expect(
-    page.getByRole("button", { name: "Download extracted audio", exact: true }),
+    page.getByRole("button", { name: "Download converted video" }),
   ).toBeVisible();
 });
 
@@ -218,16 +219,17 @@ test("every offered format produces readable media with the required tracks", as
     "mp4",
     "pipe:1",
   ]);
-  await page.goto("/#media-convert");
-  await page
-    .getByLabel("Choose MP4 video")
-    .setInputFiles({ name: "short.mp4", mimeType: "video/mp4", buffer });
-  await expect(page.getByLabel("Video output format")).toBeVisible();
   const results: string[] = [];
   for (const track of ["video", "audio"]) {
+    if (track === "audio") page.once("dialog", (dialog) => dialog.accept());
+    await page.goto(track === "video" ? "/#video-convert" : "/#extract-audio");
+    await page
+      .getByLabel("Choose MP4 video")
+      .setInputFiles({ name: "short.mp4", mimeType: "video/mp4", buffer });
     const select = page.getByLabel(
       track === "video" ? "Video output format" : "Audio output format",
     );
+    await expect(select).toBeVisible();
     const ids = await select
       .locator("option")
       .evaluateAll((options) =>
@@ -303,7 +305,7 @@ test("worker startup failures stay recoverable for probe and conversion", async 
       }
     };
   });
-  await page.goto("/#media-convert");
+  await page.goto("/#video-convert");
   await page.evaluate(() => {
     (window as Window & { failWorker?: boolean }).failWorker = true;
   });
@@ -336,8 +338,8 @@ test("catalog discovery, narrow layouts, and keyboard conversion work in both th
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: /Video & audio converter/ }).click();
-  await expect(page).toHaveURL(/#media-convert$/);
+  await page.getByRole("link", { name: /Video converter/ }).click();
+  await expect(page).toHaveURL(/#video-convert$/);
   await page.getByLabel("Choose MP4 video").setInputFiles({
     name: `${"long-local-name-".repeat(15)}.mp4`,
     mimeType: "video/mp4",
@@ -385,15 +387,15 @@ test("catalog discovery, narrow layouts, and keyboard conversion work in both th
       for (const height of controls) expect(height).toBeGreaterThanOrEqual(44);
     }
   }
-  await page.getByLabel("Audio output format").focus();
+  await page.getByLabel("Video output format").focus();
   await page.keyboard.press("Home");
   await page.keyboard.press("Tab");
   await expect(
-    page.getByRole("button", { name: "Extract audio", exact: true }),
+    page.getByRole("button", { name: "Convert video", exact: true }),
   ).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(
-    page.getByRole("button", { name: "Download extracted audio", exact: true }),
+    page.getByRole("button", { name: "Download converted video", exact: true }),
   ).toBeVisible();
   await page.screenshot({
     path: path.resolve("validation/media-converter-desktop-dark.png"),
@@ -427,7 +429,7 @@ test("silent sources convert without inventing an audio track", async ({
     "mp4",
     "pipe:1",
   ]);
-  await page.goto("/#media-convert");
+  await page.goto("/#video-convert");
   await page
     .getByLabel("Choose MP4 video")
     .setInputFiles({ name: "silent.mp4", mimeType: "video/mp4", buffer });
@@ -468,7 +470,7 @@ test("silent sources convert without inventing an audio track", async ({
 test("oversized, overlong, and corrupt sources fail without enabling conversion", async ({
   page,
 }) => {
-  await page.goto("/#media-convert");
+  await page.goto("/#video-convert");
   const cases = [
     {
       name: "overlong.mp4",
@@ -533,7 +535,7 @@ test("offline conversion and protected navigation preserve results until leaving
   page,
   context,
 }) => {
-  await page.goto("/#media-convert");
+  await page.goto("/#extract-audio");
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();
   await context.setOffline(true);
@@ -551,7 +553,7 @@ test("offline conversion and protected navigation preserve results until leaving
   await page
     .getByRole("button", { name: "Back to tools", exact: true })
     .click();
-  await expect(page).toHaveURL(/#media-convert$/);
+  await expect(page).toHaveURL(/#extract-audio$/);
   await expect(
     page.getByRole("button", { name: "Download extracted audio", exact: true }),
   ).toBeVisible();
@@ -560,4 +562,7 @@ test("offline conversion and protected navigation preserve results until leaving
     .getByRole("button", { name: "Back to tools", exact: true })
     .click();
   await expect(page).toHaveURL(/#home$/);
+  await expect(
+    page.getByRole("heading", { name: "Tools for your media." }),
+  ).toBeVisible();
 });

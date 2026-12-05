@@ -1,0 +1,309 @@
+.timeline {
+  margin-top: 12px;
+  min-width: 0;
+  position: relative;
+  overflow: visible;
+}
+.timeline-resizer {
+  position: absolute;
+  top: -12px;
+  left: 0;
+  width: 100%;
+  height: 24px;
+  cursor: ns-resize;
+  touch-action: none;
+  z-index: 7;
+  display: grid;
+  place-items: center;
+}
+.timeline-resizer > span {
+  width: 48px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--muted-foreground);
+}
+.timeline-resizer:hover > span,
+.timeline-resizer:focus-visible > span {
+  background: var(--primary);
+}
+.timeline-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+.timeline-heading strong {
+  font-weight: 600;
+}
+.timeline-zoom {
+  min-width: 46px;
+  text-align: center;
+  font-size: 12px;
+}
+.timeline .panel-head {
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.timeline .panel-head .icon-button-group {
+  margin-left: auto;
+}
+.timeline-track-heading {
+  position: relative;
+  width: 128px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  margin-bottom: -44px;
+  z-index: 4;
+  background: var(--card);
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  font: 500 11px var(--font-mono);
+  color: var(--muted-foreground);
+}
+.timeline-scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+.timeline-content {
+  position: relative;
+  min-height: 110px;
+}
+.timeline-ruler {
+  height: 44px;
+  position: relative;
+  border-bottom: 1px solid var(--border);
+  cursor: crosshair;
+  touch-action: none;
+}
+.timeline-ruler:active {
+  cursor: ew-resize;
+}
+.timeline-ruler > span {
+  position: absolute;
+  top: 12px;
+  font: 400 12px var(--font-mono);
+  color: var(--muted-foreground);
+  border-left: 1px solid var(--input);
+  padding-left: 6px;
+}
+.timeline-row {
+  display: flex;
+  min-height: 72px;
+  border-bottom: 1px solid var(--border);
+}
+.track-label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex: 0 0 128px;
+  padding: 0 12px;
+  font-size: 12px;
+  background: var(--card);
+  position: relative;
+  z-index: 3;
+  border-right: 1px solid var(--border);
+}
+.track-label > span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.track-label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  grid-template-rows: 28px 44px;
+  padding: 0 6px;
+  gap: 0 4px;
+}
+.track-label .track-name {
+  grid-column: 1;
+  grid-row: 1;
+  gap: 4px;
+  font-size: 12px;
+}
+.track-label .track-mute {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  padding: 0;
+  width: 44px;
+  height: 44px;
+  align-self: center;
+}
+.track-label > input {
+  grid-column: 1;
+  grid-row: 2;
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 0;
+}
+.timeline-row[data-track-kind="video"] .track-name {
+  grid-row: 1 / 3;
+}
+.timeline-row[data-track-kind="audio"] {
+  min-height: 72px;
+}
+.timeline-clip-group {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.timeline-clip-group > button {
+  pointer-events: auto;
+}
+.timeline-clip > span svg {
+  vertical-align: middle;
+}
+.timeline-track-actions {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+.timeline-track-actions .btn {
+  padding: 0 8px;
+  font-size: 12px;
+  gap: 4px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted-foreground);
+}
+.timeline-track-actions .btn:not(:disabled):hover {
+  border-color: transparent;
+  background: var(--muted);
+  color: var(--foreground);
+}
+.timeline-track-actions .btn:disabled {
+  opacity: 0.62;
+}
+.timeline .icon-group .btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--primary);
+}
+.image-flip-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+.image-flip-actions .btn {
+  min-width: 0;
+  padding-inline: 6px;
+  gap: 4px;
+  font-size: 12px;
+}
+.track-drop-feedback {
+  position: sticky;
+  bottom: 0;
+  left: 128px;
+  max-width: calc(100% - 128px);
+  background: var(--accent);
+  color: var(--accent-foreground);
+  font-size: 12px;
+  padding: 8px;
+  pointer-events: none;
+  z-index: 7;
+}
+@media (max-width: 860px) {
+  .timeline-track-actions .btn > span {
+    display: none;
+  }
+  .timeline .panel-head {
+    gap: 4px;
+    padding-inline: 8px;
+  }
+}
+.track-lane {
+  position: relative;
+  flex: 1;
+  background: var(--background);
+}
+.timeline-clip {
+  position: absolute;
+  top: 6px;
+  height: 58px;
+  background: var(--secondary);
+  border: 1px solid var(--input);
+  border-radius: 2px;
+  padding: 4px 8px;
+  overflow: hidden;
+  text-align: left;
+  touch-action: pan-y;
+  color: var(--foreground);
+}
+.timeline.razor-mode .timeline-clip {
+  cursor: crosshair;
+}
+.timeline-clip[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.timeline-clip > span {
+  position: relative;
+  z-index: 1;
+  font-size: 12px;
+  white-space: nowrap;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.timeline-clip .waveform {
+  position: absolute;
+  inset: 26px 0 0;
+  width: 100%;
+  height: 25px;
+  opacity: 0.6;
+}
+.muted-clip {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+.playhead {
+  position: absolute;
+  top: 35px;
+  bottom: 0;
+  border-left: 1px solid var(--primary);
+  z-index: 2;
+  pointer-events: none;
+}
+.playhead:before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -4px;
+  width: 7px;
+  height: 7px;
+  background: var(--primary);
+}
+.playhead-handle {
+  position: absolute;
+  top: -35px;
+  left: -22px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: ew-resize;
+}
+.timeline-hint {
+  margin: 0;
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.timeline-hint {
+  padding-block: 0;
+}
+.timeline-hint > summary {
+  min-height: 44px;
+  padding-block: 10px;
+  cursor: pointer;
+}
+.timeline-hint > p {
+  padding-bottom: 12px;
+}

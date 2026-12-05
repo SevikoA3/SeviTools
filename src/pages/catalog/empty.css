@@ -1,0 +1,10 @@
+.no-results {
+  text-align: center;
+  padding: 64px 24px;
+}
+.no-results h2 {
+  margin: 16px 0 8px;
+}
+.no-results .btn {
+  margin-top: 24px;
+}

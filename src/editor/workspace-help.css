@@ -1,0 +1,223 @@
+.editor-shortcuts {
+  margin-top: 16px;
+  padding: 16px;
+  border-top: 1px solid var(--border);
+}
+.editor-shortcuts h2 {
+  font-size: 16px;
+  margin: 0 0 8px;
+}
+.editor-shortcuts p {
+  margin: 0 0 12px;
+}
+.editor-shortcuts summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding-block: 10px;
+  font-size: 13px;
+}
+.editor-shortcuts dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 16px 24px;
+  margin: 12px 0 0;
+}
+.editor-shortcuts dt {
+  font-size: 13px;
+}
+.editor-shortcuts dd {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+kbd {
+  font: 400 12px var(--font-mono);
+  padding: 2px 4px;
+  background: var(--muted);
+  border: 1px solid var(--input);
+  border-radius: 2px;
+}
+.waveform {
+  width: 100%;
+  height: 100px;
+  color: var(--primary);
+}
+.audio-preview {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100%;
+  gap: 8px;
+  text-align: center;
+  min-width: 0;
+  margin: auto;
+  padding: 8px 0;
+}
+.preview-stage.audio-stage.has-media {
+  display: block;
+  container-type: size;
+}
+.audio-source-name {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  color: var(--muted-foreground);
+}
+.audio-waveform-shell {
+  padding: 0 44px;
+}
+.audio-waveform {
+  position: relative;
+  height: clamp(44px, 36cqh, 180px);
+  background: var(--card);
+  border-block: 1px solid var(--input);
+}
+.audio-waveform .waveform {
+  display: block;
+  height: 100%;
+}
+.audio-range-shade {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--card);
+  opacity: 0.8;
+  pointer-events: none;
+}
+.audio-range-selected {
+  position: absolute;
+  inset-block: 0;
+  border: 2px solid var(--primary);
+  pointer-events: none;
+}
+.audio-range-handle {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  width: 44px;
+  min-height: 44px;
+  transform: translateX(-50%);
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--primary-foreground);
+  cursor: ew-resize;
+  touch-action: none;
+  z-index: 2;
+}
+.audio-range-handle span {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 44px;
+  margin: auto;
+  background: var(--primary);
+  border-radius: 2px;
+}
+.audio-range-start {
+  transform: translateX(-100%);
+}
+.audio-range-end {
+  transform: none;
+}
+.audio-range-start span {
+  margin-inline: auto 0;
+}
+.audio-range-end span {
+  margin-inline: 0 auto;
+}
+.audio-range-handle:focus-visible {
+  z-index: 3;
+}
+.audio-source-playhead {
+  position: absolute;
+  inset-block: 0;
+  border-left: 2px solid var(--foreground);
+  pointer-events: none;
+}
+.audio-source-ruler {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  margin-top: 8px;
+  font-size: 10px;
+  color: var(--muted-foreground);
+}
+.audio-selection-summary {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.audio-range-hint {
+  max-width: 55ch;
+  align-self: center;
+}
+.audio-range-controls {
+  display: grid;
+  gap: 12px;
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+.audio-range-controls .segmented {
+  margin: 0;
+}
+.audio-range-controls .segmented button {
+  white-space: normal;
+  padding: 8px;
+}
+.audio-range-controls .field-grid {
+  margin: 0;
+}
+.audio-range-controls p {
+  margin: 0;
+}
+.audio-preview .audio-range-hint {
+  color: var(--muted-foreground);
+}
+@container (max-height: 300px) {
+  .audio-preview .audio-range-hint {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@container (max-height: 180px) {
+  .audio-preview .audio-source-name {
+    display: none;
+  }
+}
+@media (max-width: 860px) {
+  .preview-stage.audio-stage.has-media {
+    padding: 8px 12px;
+  }
+  .audio-preview {
+    gap: 4px;
+    padding: 0;
+  }
+  .audio-source-name {
+    display: none;
+  }
+  .audio-waveform {
+    height: 44px;
+  }
+  .preview-stage.audio-stage .audio-waveform .waveform {
+    height: 100%;
+  }
+  .audio-source-ruler {
+    margin-top: 4px;
+    font-size: 9px;
+  }
+  .audio-selection-summary {
+    margin: 0;
+    font-size: 10px;
+  }
+  .audio-preview .audio-range-hint {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

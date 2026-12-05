@@ -1,0 +1,17 @@
+.palette-colors {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  gap: var(--space-3);
+  list-style: none;
+  margin: var(--space-4) 0;
+  padding: 0;
+}
+.palette-colors .btn {
+  width: 100%;
+}
+.palette-swatch {
+  display: block;
+  height: 72px;
+  border: 1px solid var(--border);
+  margin-bottom: var(--space-2);
+}

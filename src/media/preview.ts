@@ -283,27 +283,3 @@ export class PreviewClock {
     await this.context?.close();
   }
 }
-export function canvasBlob(
-  canvas: HTMLCanvasElement,
-  type: string,
-  quality = 0.9,
-): Promise<Blob> {
-  return new Promise((resolve, reject) =>
-    canvas.toBlob(
-      (b) =>
-        b && b.type === type
-          ? resolve(b)
-          : reject(new Error(`Encoder ${type} is unavailable.`)),
-      type,
-      quality,
-    ),
-  );
-}
-export function download(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 60000);
-}

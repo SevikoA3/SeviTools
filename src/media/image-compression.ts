@@ -8,6 +8,7 @@ export interface CompressionSettings {
   quality: number;
   background?: string;
   crop?: PixelCrop;
+  rotation?: number;
   fit?: "contain";
   targetBytes?: number;
 }

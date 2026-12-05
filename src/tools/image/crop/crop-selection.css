@@ -1,18 +1,48 @@
 .crop-preview {
   position: relative;
-  margin: var(--space-6) auto;
+  margin: calc(var(--space-6) + 20px) auto var(--space-6);
   width: calc(100% - 44px);
+  background: var(--muted);
   user-select: none;
 }
-.crop-preview img {
+.crop-image-canvas {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--muted);
+  pointer-events: none;
+}
+.crop-image-canvas img {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
+  object-fit: fill;
+  transform-origin: center;
 }
 .crop-selection {
   position: absolute;
+  z-index: 1;
   outline: 1px solid white;
   box-shadow: 0 0 0 1px #11151a;
+}
+.crop-guide-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.crop-guide-overlay line,
+.crop-guide-overlay path {
+  fill: none;
+  stroke: white;
+  stroke-width: 1;
+  stroke-opacity: 0.95;
+  vector-effect: non-scaling-stroke;
 }
 .crop-move,
 .crop-handle {
@@ -24,15 +54,16 @@
 }
 .crop-move {
   inset: 0;
+  z-index: 0;
   cursor: move;
 }
 .crop-handle {
   width: 44px;
   height: 44px;
   transform: translate(-50%, -50%);
+  z-index: 2;
   display: grid;
   place-items: center;
-  cursor: nwse-resize;
 }
 .crop-handle::after {
   content: "";
@@ -41,7 +72,66 @@
   border: 1px solid #11151a;
   background: white;
 }
-.crop-handle:nth-of-type(3),
-.crop-handle:nth-of-type(4) {
+.crop-handle-top-left,
+.crop-handle-bottom-right {
+  cursor: nwse-resize;
+}
+.crop-handle-top-right,
+.crop-handle-bottom-left {
   cursor: nesw-resize;
+}
+.crop-handle-top,
+.crop-handle-bottom {
+  cursor: ns-resize;
+}
+.crop-handle-left,
+.crop-handle-right {
+  cursor: ew-resize;
+}
+.crop-handle:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 1px;
+  box-shadow: 0 0 0 1px #11151a;
+}
+.crop-rotate-control {
+  position: absolute;
+  z-index: 4;
+  top: -44px;
+  left: 50%;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  transform: translateX(-50%);
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--foreground);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.crop-rotate-control:active {
+  cursor: grabbing;
+}
+.crop-rotate-control svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.crop-tool-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin-block: var(--space-4);
+}
+.crop-tool-controls > div {
+  min-width: 0;
+}
+.crop-tool-controls:not(.has-aspect-control) {
+  grid-template-columns: minmax(0, 1fr);
 }

@@ -34,11 +34,16 @@ export default function ImageCropPage({
 }: ToolPageProps) {
   const tool = useFileTool<ImageSize, void>(readImageSize, onDirtyChange);
   const [selection, setSelection] = useState<{ file: File; crop: PixelCrop }>();
+  const [imageRotation, setImageRotation] = useState<
+    { file: File; degrees: number } | undefined
+  >();
   const [ratio, setRatio] = useState("free");
   const [customWidth, setCustomWidth] = useState(1);
   const [customHeight, setCustomHeight] = useState(1);
   const [format, setFormat] = useState<ImageFormat>("image/png");
   const source = tool.source;
+  const rotation =
+    source && imageRotation?.file === source.file ? imageRotation.degrees : 0;
   const [numerator, denominator] = ratio.split(":").map(Number);
   const aspect =
     ratio === "free"
@@ -60,7 +65,7 @@ export default function ImageCropPage({
     tool.process(async (file, _size, signal) => {
       const result = await encodeImage(
         file,
-        { crop, format, quality: 0.95 },
+        { crop, format, quality: 0.95, rotation },
         signal,
       );
       signal.throwIfAborted();
@@ -82,50 +87,58 @@ export default function ImageCropPage({
       {source && crop && (
         <fieldset className="panel file-tool-settings" disabled={tool.busy}>
           <legend>Crop area</legend>
-          <SelectField
-            label="Crop aspect ratio"
-            value={ratio}
-            onChange={(value) => {
-              setRatio(value);
-              setSelection(undefined);
-            }}
-            options={[
-              { value: "free", label: "Free" },
-              ...ratios.map((value) => ({ value, label: value })),
-              { value: "custom", label: "Custom" },
-            ]}
-          />
-          {ratio === "custom" && (
-            <div className="field-grid">
-              <NumberField
-                label="Ratio width"
-                value={customWidth}
-                min={1}
-                max={1000}
-                step={1}
-                onChange={(value) => {
-                  setCustomWidth(value);
-                  setSelection(undefined);
-                }}
-              />
-              <NumberField
-                label="Ratio height"
-                value={customHeight}
-                min={1}
-                max={1000}
-                step={1}
-                onChange={(value) => {
-                  setCustomHeight(value);
-                  setSelection(undefined);
-                }}
-              />
-            </div>
-          )}
           <CropSelection
             file={source.file}
             source={source.data}
             crop={crop}
             aspect={aspect}
+            aspectControl={
+              <SelectField
+                label="Crop aspect ratio"
+                value={ratio}
+                onChange={(value) => {
+                  setRatio(value);
+                  setSelection(undefined);
+                }}
+                options={[
+                  { value: "free", label: "Free" },
+                  ...ratios.map((value) => ({ value, label: value })),
+                  { value: "custom", label: "Custom" },
+                ]}
+              />
+            }
+            aspectSettings={
+              ratio === "custom" && (
+                <div className="field-grid">
+                  <NumberField
+                    label="Ratio width"
+                    value={customWidth}
+                    min={1}
+                    max={1000}
+                    step={1}
+                    onChange={(value) => {
+                      setCustomWidth(value);
+                      setSelection(undefined);
+                    }}
+                  />
+                  <NumberField
+                    label="Ratio height"
+                    value={customHeight}
+                    min={1}
+                    max={1000}
+                    step={1}
+                    onChange={(value) => {
+                      setCustomHeight(value);
+                      setSelection(undefined);
+                    }}
+                  />
+                </div>
+              )
+            }
+            rotation={rotation}
+            onRotationChange={(degrees) =>
+              setImageRotation({ file: source.file, degrees })
+            }
             onChange={(value) =>
               setSelection({ file: source.file, crop: value })
             }
@@ -145,7 +158,14 @@ export default function ImageCropPage({
             <Button variant="primary" onClick={save}>
               Download cropped image
             </Button>
-            <Button onClick={() => setSelection(undefined)}>Reset crop</Button>
+            <Button
+              onClick={() => {
+                setSelection(undefined);
+                setImageRotation(undefined);
+              }}
+            >
+              Reset crop
+            </Button>
           </div>
         </fieldset>
       )}

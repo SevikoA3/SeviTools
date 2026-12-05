@@ -86,3 +86,71 @@ export function resizePixelCrop(
     ),
   };
 }
+
+export type PixelCropHandle = { horizontal: -1 | 0 | 1; vertical: -1 | 0 | 1 };
+
+export function resizePixelCropFromHandle(
+  crop: PixelCrop,
+  source: ImageSize,
+  handle: PixelCropHandle,
+  dx: number,
+  dy: number,
+  aspect?: number,
+): PixelCrop {
+  const { horizontal, vertical } = handle;
+  const left = horizontal < 0;
+  const top = vertical < 0;
+  const anchorX = left ? crop.x + crop.width : crop.x;
+  const anchorY = top ? crop.y + crop.height : crop.y;
+  const centerX = crop.x + crop.width / 2;
+  const centerY = crop.y + crop.height / 2;
+  const widthLimit =
+    horizontal === 0
+      ? aspect
+        ? Math.min(centerX, source.width - centerX) * 2
+        : crop.width
+      : left
+        ? anchorX
+        : source.width - anchorX;
+  const heightLimit =
+    vertical === 0
+      ? aspect
+        ? Math.min(centerY, source.height - centerY) * 2
+        : crop.height
+      : top
+        ? anchorY
+        : source.height - anchorY;
+  let width = horizontal === 0 ? crop.width : crop.width + dx * horizontal;
+  let height = vertical === 0 ? crop.height : crop.height + dy * vertical;
+
+  if (aspect) {
+    if (horizontal === 0) width = height * aspect;
+    else if (vertical === 0) height = width / aspect;
+    else if (Math.abs(dy * aspect) > Math.abs(dx)) width = height * aspect;
+    else height = width / aspect;
+  }
+
+  const size = resizePixelCrop(
+    { width, height },
+    { width: widthLimit, height: heightLimit },
+    aspect,
+  );
+  const x =
+    horizontal === 0
+      ? Math.round(centerX - size.width / 2)
+      : left
+        ? anchorX - size.width
+        : anchorX;
+  const y =
+    vertical === 0
+      ? Math.round(centerY - size.height / 2)
+      : top
+        ? anchorY - size.height
+        : anchorY;
+
+  return {
+    ...size,
+    x: clamp(x, 0, source.width - size.width),
+    y: clamp(y, 0, source.height - size.height),
+  };
+}

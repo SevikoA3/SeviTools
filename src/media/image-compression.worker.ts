@@ -19,6 +19,10 @@ self.onmessage = async (
       !Number.isFinite(s.quality) ||
       s.quality < 0.1 ||
       s.quality > 1 ||
+      (s.rotation !== undefined &&
+        (!Number.isFinite(s.rotation) ||
+          s.rotation < -180 ||
+          s.rotation > 180)) ||
       (s.targetBytes !== undefined &&
         (!Number.isFinite(s.targetBytes) || s.targetBytes <= 0))
     )
@@ -67,17 +71,24 @@ self.onmessage = async (
       s.fit === "contain"
         ? Math.max(1, Math.round(crop.height * scale))
         : height;
-    ctx.drawImage(
-      image,
-      crop.x,
-      crop.y,
-      crop.width,
-      crop.height,
-      Math.floor((width - drawWidth) / 2),
-      Math.floor((height - drawHeight) / 2),
-      drawWidth,
-      drawHeight,
-    );
+    const destinationX = Math.floor((width - drawWidth) / 2);
+    const destinationY = Math.floor((height - drawHeight) / 2);
+    const scaleX = drawWidth / crop.width;
+    const scaleY = drawHeight / crop.height;
+    ctx.save();
+    ctx.translate(destinationX, destinationY);
+    ctx.scale(scaleX, scaleY);
+    ctx.translate(-crop.x, -crop.y);
+    ctx.beginPath();
+    ctx.rect(0, 0, image.width, image.height);
+    ctx.clip();
+    if (s.rotation) {
+      ctx.translate(image.width / 2, image.height / 2);
+      ctx.rotate((s.rotation * Math.PI) / 180);
+      ctx.translate(-image.width / 2, -image.height / 2);
+    }
+    ctx.drawImage(image, 0, 0);
+    ctx.restore();
     image.close();
     image = undefined;
     const encode = async (quality: number): Promise<CompressionResult> => {

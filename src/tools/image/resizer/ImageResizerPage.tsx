@@ -72,6 +72,7 @@ function ResizeFields({
     aspect: number;
     crop: PixelCrop;
   }>();
+  const [rotation, setRotation] = useState(0);
   const resultPreview = usePreviewUrl(tool.result);
   const aspect = source.width / source.height;
   const dimensions =
@@ -106,6 +107,7 @@ function ResizeFields({
           width: outputWidth,
           height: outputHeight,
           crop,
+          rotation: crop ? rotation : undefined,
           fit: fixedSize && fit === "contain" ? "contain" : undefined,
         },
         signal,
@@ -213,6 +215,11 @@ function ResizeFields({
           source={source}
           crop={crop}
           aspect={outputAspect}
+          rotation={rotation}
+          onRotationChange={(value) => {
+            setRotation(value);
+            tool.clearResult();
+          }}
           disabled={tool.busy}
           onChange={(value) => {
             setFraming({ file, aspect: outputAspect, crop: value });

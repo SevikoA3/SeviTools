@@ -37,18 +37,17 @@ playwright-report/
 !/tests/fixtures/image.png
 !/tests/fixtures/video.mp4
 !/tests/fixtures/voice.wav
+!/tests/fixtures/ai/
+/tests/fixtures/ai/*
+!/tests/fixtures/ai/gtcrn/
+/tests/fixtures/ai/gtcrn/*
+!/tests/fixtures/ai/gtcrn/clean.f32
+!/tests/fixtures/ai/gtcrn/noisy.f32
+!/tests/fixtures/ai/gtcrn/noisy.wav
+!/tests/fixtures/ai/mirage/
+/tests/fixtures/ai/mirage/*
+!/tests/fixtures/ai/mirage/astronaut.png
+!/tests/fixtures/ai/mirage/coffee.png
 
-# Research binaries, screenshots, recordings, logs and resource outputs are local.
-# Keep the independently checked AI test inputs and their attribution.
-/validation/*
-!/validation/models/
-/validation/models/*
-!/validation/models/mirage/
-/validation/models/mirage/*
-!/validation/models/mirage/coffee.png
-!/validation/models/mirage/astronaut.png
-!/validation/models/gtcrn/
-/validation/models/gtcrn/*
-!/validation/models/gtcrn/noisy.wav
-!/validation/models/gtcrn/clean.f32
-!/validation/models/gtcrn/noisy.f32
+# Local validation outputs, downloaded runtimes, screenshots, recordings and logs.
+/validation/

@@ -1,7 +1,7 @@
 {
   "name": "sevitools",
   "version": "1.0.0",
-  "description": "Private, browser-local image, video and audio tools",
+  "description": "Browser-local image, video and audio tools",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build && node scripts/build-sw.mjs",

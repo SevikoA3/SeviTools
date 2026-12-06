@@ -16,7 +16,7 @@ test("Mirage downloads only by consent, infers real cached image offline, export
   await page.goto("/#image");
   await page
     .locator("input[type=file]")
-    .setInputFiles(path.resolve("validation/models/mirage/coffee.png"));
+    .setInputFiles(path.resolve("tests/fixtures/ai/mirage/coffee.png"));
   await expect(
     page.getByRole("button", {
       name: "Download Mirage · 22.9 MB",
@@ -96,7 +96,7 @@ test("Mirage uses an actual person image and video playhead composition; cancell
   await page.goto("/#image");
   await page
     .locator("input[type=file]")
-    .setInputFiles(path.resolve("validation/models/mirage/astronaut.png"));
+    .setInputFiles(path.resolve("tests/fixtures/ai/mirage/astronaut.png"));
   await page
     .getByRole("button", { name: "Download Mirage · 22.9 MB", exact: true })
     .click();

@@ -43,7 +43,7 @@ await page.route("**/*", async (route) => {
     "/runtime.wasm": path.join(runtimeRoot, "wasm/vision_wasm_internal.wasm"),
     "/model.tflite": path.join(root, "selfie_segmenter.tflite"),
     "/fixture.png": path.resolve(
-      process.env.SELFIE_IMAGE || "validation/models/mirage/astronaut.png",
+      process.env.SELFIE_IMAGE || "tests/fixtures/ai/mirage/astronaut.png",
     ),
   };
   if (files[u.pathname]) {

@@ -19,7 +19,7 @@ const server=createServer((req,res)=>{
  const u=new URL(req.url,'http://localhost');network.push({path:u.pathname,method:req.method});
  if(u.pathname==='/'){res.writeHead(200,{'Content-Type':'text/html','Content-Security-Policy':"default-src 'self';script-src 'self' 'wasm-unsafe-eval';worker-src 'self';connect-src 'self'"});return res.end('<!doctype html><title>Local ONNX probe</title>');}
  if(u.pathname==='/probe.js'){res.writeHead(200,{'Content-Type':'text/javascript'});return res.end(worker);}
- const files={'/model.onnx':path.join(root,'birefnet_lite_512_fp16w.onnx'),'/fixture.png':path.resolve(process.env.BIREFNET_IMAGE||'validation/models/mirage/astronaut.png')};
+ const files={'/model.onnx':path.join(root,'birefnet_lite_512_fp16w.onnx'),'/fixture.png':path.resolve(process.env.BIREFNET_IMAGE||'tests/fixtures/ai/mirage/astronaut.png')};
  const file=files[u.pathname]|| (['ort.wasm.min.js','ort-wasm-simd-threaded.mjs','ort-wasm-simd-threaded.wasm'].includes(u.pathname.slice(1))?path.join(root,'runtime/package/dist',u.pathname.slice(1)):null);
  if(!file){res.writeHead(404);return res.end('Not found');}res.writeHead(200,{'Content-Type':u.pathname.endsWith('.js')||u.pathname.endsWith('.mjs')?'text/javascript':u.pathname.endsWith('.wasm')?'application/wasm':'application/octet-stream'});createReadStream(file).pipe(res);
 });

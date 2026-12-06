@@ -16,7 +16,7 @@ test("BiRefNet runs real general background inference offline, preserves alpha o
   await page.goto("/#image");
   await page
     .locator("input[type=file]")
-    .setInputFiles(path.resolve("validation/models/mirage/coffee.png"));
+    .setInputFiles(path.resolve("tests/fixtures/ai/mirage/coffee.png"));
   const install = page.getByRole("button", { name: /^Download BiRefNet/ });
   await expect(install).toBeVisible({ timeout: 2000 });
   expectLocalRequests(network);

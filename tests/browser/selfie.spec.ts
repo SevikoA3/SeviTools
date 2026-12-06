@@ -16,7 +16,7 @@ test("SelfieSegmenter requires consent, removes actual person background offline
   await page.goto("/#image");
   await page
     .locator("input[type=file]")
-    .setInputFiles(path.resolve("validation/models/mirage/astronaut.png"));
+    .setInputFiles(path.resolve("tests/fixtures/ai/mirage/astronaut.png"));
   const install = page.getByRole("button", {
     name: /^Download SelfieSegmenter/,
   });
@@ -101,7 +101,7 @@ test("SelfieSegmenter rejects corrupt runtime, cancellation clears partial insta
   await page.goto("/#image");
   await page
     .locator("input[type=file]")
-    .setInputFiles(path.resolve("validation/models/mirage/astronaut.png"));
+    .setInputFiles(path.resolve("tests/fixtures/ai/mirage/astronaut.png"));
   const install = page.getByRole("button", {
     name: /^Download SelfieSegmenter/,
   });

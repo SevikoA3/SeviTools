@@ -15,7 +15,7 @@ test("the editor and standalone tool share the offline GTCRN cache", async ({
   await page.goto("/#audio");
   await page
     .locator("input[type=file]")
-    .setInputFiles(path.resolve("validation/models/gtcrn/noisy.wav"));
+    .setInputFiles(path.resolve("tests/fixtures/ai/gtcrn/noisy.wav"));
   const install = page.getByRole("button", { name: /^Download GTCRN/ });
   await expect(install).toBeVisible({ timeout: 2000 });
   expectLocalRequests(network);
@@ -68,7 +68,13 @@ test("the editor and standalone tool share the offline GTCRN cache", async ({
     execFileSync(
       "python3",
       [path.resolve("scripts/check-gtcrn-output.py"), file, "0.5", "8"],
-      { encoding: "utf8" },
+      {
+        encoding: "utf8",
+        env: {
+          ...process.env,
+          GTCRN_REFERENCE_DIR: path.resolve("tests/fixtures/ai/gtcrn"),
+        },
+      },
     ),
   );
   expect(result.rate).toBe(16000);
@@ -106,7 +112,7 @@ test("the editor and standalone tool share the offline GTCRN cache", async ({
   await page.goto("/#denoise-speech");
   await page
     .getByLabel("Choose local audio")
-    .setInputFiles("validation/models/gtcrn/noisy.wav");
+    .setInputFiles("tests/fixtures/ai/gtcrn/noisy.wav");
   await page
     .getByRole("button", { name: "Denoise speech", exact: true })
     .click();
@@ -116,7 +122,13 @@ test("the editor and standalone tool share the offline GTCRN cache", async ({
     execFileSync(
       "python3",
       ["scripts/check-gtcrn-output.py", (await (await download).path())!],
-      { encoding: "utf8" },
+      {
+        encoding: "utf8",
+        env: {
+          ...process.env,
+          GTCRN_REFERENCE_DIR: path.resolve("tests/fixtures/ai/gtcrn"),
+        },
+      },
     ),
   );
   expect(standalone.rate).toBe(16000);

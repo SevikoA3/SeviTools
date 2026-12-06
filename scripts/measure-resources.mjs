@@ -94,7 +94,7 @@ for (const kind of ["image", "audio", "mirage", "selfie", "birefnet"]) {
     const imports = [];
     if(kind==='mirage'||kind==='selfie'||kind==='birefnet'){
       const name=kind==='mirage'?'Mirage':kind==='birefnet'?'BiRefNet':'SelfieSegmenter';
-      await page.locator('input[type=file]').setInputFiles(kind==='mirage'?path.resolve('validation/models/mirage/coffee.png'):path.join(fixture,'16mp.png'));
+      await page.locator('input[type=file]').setInputFiles(kind==='mirage'?path.resolve('tests/fixtures/ai/mirage/coffee.png'):path.join(fixture,'16mp.png'));
       const install=performance.now();await page.getByRole('button',{name:new RegExp(`^Unduh ${name} ·`)}).click();
       const run=page.getByRole('button',{name:kind==='mirage'?'Analisis gambar / frame':kind==='birefnet'?'Hapus latar umum → PNG':'Hapus latar manusia → PNG',exact:true});await expect(run).toBeEnabled({timeout:30000});
       const downloadMs=performance.now()-install,runs=[];

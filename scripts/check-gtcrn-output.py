@@ -1,7 +1,7 @@
-import sys,subprocess,json,wave
+import os,sys,subprocess,json,wave
 from pathlib import Path
 import numpy as np
-p=Path(__file__).resolve().parent.parent/'validation/models/gtcrn'
+p=Path(os.environ.get('GTCRN_REFERENCE_DIR', 'tests/fixtures/ai/gtcrn'))
 def reference(name):
  return np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-f','f32le','-ar','48000','-ac','1','-i',str(p/(name+'.f32')),'-ar','16000','-f','f32le','-']),dtype='<f4')
 with wave.open(sys.argv[1],'rb') as f:

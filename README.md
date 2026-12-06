@@ -6,7 +6,7 @@ A browser-local workbench for image, video, and audio editing, with optional use
 
 ## Run locally
 
-Use a Node.js version supported by Vite 8. This development environment uses Node 24.
+Use Node.js 20.19+ or 22.12+ (required by Vite 8).
 
 ```sh
 npm ci
@@ -21,6 +21,22 @@ npm run preview -- --port 4174 --strictPort
 ```
 
 Open `http://127.0.0.1:4174`. `dist/` is a static build, not a processing server. The service worker requires a secure context (HTTPS or localhost). WebCodecs, Canvas, Web Audio, Workers, OPFS, codecs, and formats depend on browser support. Export options are gated by runtime codec checks.
+
+## Tests
+
+Run unit tests, type checks, and a production build with:
+
+    npm test
+    npm run typecheck
+    npm run build
+
+Browser tests require Python 3, ffmpeg, and Google Chrome. The default Chrome path is /usr/bin/google-chrome; set CHROME_PATH to use another installation.
+
+AI browser specs download the pinned model files. Build first, then run the full browser suite or one spec:
+
+    npm run build
+    npm run test:browser
+    npm run test:browser -- tests/browser/<spec>.spec.ts
 
 ## Standalone tools
 

@@ -57,19 +57,27 @@ export function FileToolLayout({
           }}
         />
       </header>
-      <section
-        aria-label={multiple ? "Drop files here" : "Drop a file here"}
-        className={`panel batch-drop-area file-drop-area ${tool.drop.active ? "drag-active" : ""}`}
-        {...tool.drop.handlers}
+      {!tool.source && (
+        <section
+          aria-label={multiple ? "Drop files here" : "Drop a file here"}
+          className={`panel batch-drop-area file-drop-area ${tool.drop.active ? "drag-active" : ""}`}
+          {...tool.drop.handlers}
+        >
+          <p>{multiple ? "Drop files here" : "Drop a file here"}</p>
+          <p className="small muted-text">{hint}</p>
+        </section>
+      )}
+      <div
+        className={`file-tool-workspace ${tool.source && tool.drop.active ? "drag-active" : ""}`}
+        data-drop-label={
+          multiple
+            ? "Drop to replace the selected files"
+            : "Drop to replace this file"
+        }
+        {...(tool.source ? tool.drop.handlers : {})}
       >
-        <p>
-          {multiple
-            ? "Drop files here"
-            : (tool.source?.file.name ?? "Drop a file here")}
-        </p>
-        <p className="small muted-text">{hint}</p>
-      </section>
-      {children}
+        {children}
+      </div>
       <div
         className={`editor-status ${tool.error ? "error" : ""}`}
         role="status"

@@ -4,6 +4,17 @@ import { clamp } from "./project";
 export type ImageSize = { width: number; height: number };
 export type PixelCrop = ImageSize & { x: number; y: number };
 
+export function rotationCoverScale(source: ImageSize, degrees: number) {
+  const radians = ((degrees % 360) * Math.PI) / 180;
+  const cosine = Math.abs(Math.cos(radians));
+  const sine = Math.abs(Math.sin(radians));
+  return Math.max(
+    1,
+    (cosine * source.width + sine * source.height) / source.width,
+    (sine * source.width + cosine * source.height) / source.height,
+  );
+}
+
 /** Fit a requested aspect ratio inside the selected crop, centered without adding pixels. */
 export function cropToAspect(
   crop: Crop,

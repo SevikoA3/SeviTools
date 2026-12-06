@@ -11,11 +11,10 @@ import { Button, SlidingTabs, fuzzyScore } from "../../ui/primitives";
 import { tools } from "../../app/tool-registry";
 
 export default function CatalogPage({
-  initialCategory = "all",
+  category = "all",
 }: {
-  initialCategory?: string;
+  category?: string;
 }) {
-  const [category, setCategory] = useState(initialCategory);
   const [query, setQuery] = useState("");
   const filtered = tools.filter(
     (t) =>
@@ -55,7 +54,9 @@ export default function CatalogPage({
             { value: "audio", label: "Audio" },
           ]}
           value={category}
-          onChange={setCategory}
+          onChange={(value) => {
+            location.hash = value === "all" ? "home" : `${value}s`;
+          }}
         />
         <span className="mono result-count">
           {filtered.length.toString().padStart(2, "0")} TOOLS
@@ -91,7 +92,7 @@ export default function CatalogPage({
           <Button
             onClick={() => {
               setQuery("");
-              setCategory("all");
+              location.hash = "home";
             }}
           >
             Clear filters

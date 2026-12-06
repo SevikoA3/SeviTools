@@ -8,6 +8,26 @@
 .file-tool .batch-drop-area {
   overflow-wrap: anywhere;
 }
+.file-tool-workspace {
+  position: relative;
+  min-width: 0;
+}
+.file-tool-workspace.drag-active::after {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+  background: var(--accent);
+  color: var(--accent-foreground);
+  content: attr(data-drop-label);
+  font-weight: 600;
+  text-align: center;
+  pointer-events: none;
+}
 .file-tool-settings {
   display: grid;
   gap: var(--space-4);
@@ -55,6 +75,6 @@
   max-height: 60dvh;
   object-fit: contain;
 }
-.file-tool > .file-tool-preview {
+.file-tool-workspace > .file-tool-preview {
   margin: 0 auto var(--space-4);
 }

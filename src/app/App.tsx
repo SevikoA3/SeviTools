@@ -87,6 +87,8 @@ export default function App() {
   }, [route, title]);
 
   const Page = tool?.Page;
+  const viewKey =
+    route === "home" || categories[route] !== undefined ? "catalog" : route;
   return (
     <Shell
       title={title}
@@ -94,7 +96,7 @@ export default function App() {
       active={catalogTool ? `${catalogTool.kind}s` : route}
       navigate={navigate}
     >
-      <EditorBoundary key={route}>
+      <EditorBoundary key={viewKey}>
         <Suspense
           fallback={
             <div className="loading" role="status">
@@ -123,7 +125,7 @@ export default function App() {
           ) : route === "local" ? (
             <LocalStoragePage />
           ) : (
-            <CatalogPage initialCategory={categories[route]} />
+            <CatalogPage category={categories[route] ?? "all"} />
           )}
         </Suspense>
       </EditorBoundary>

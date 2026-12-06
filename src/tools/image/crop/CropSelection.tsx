@@ -7,12 +7,13 @@ import {
 } from "react";
 import {
   movePixelCrop,
+  rotationCoverScale,
   resizePixelCrop,
   resizePixelCropFromHandle,
   type ImageSize,
   type PixelCrop,
 } from "../../../core/image-crop";
-import { NumberField, SelectField } from "../../../ui/primitives";
+import { NumberField, RangeField, SelectField } from "../../../ui/primitives";
 import { usePreviewUrl } from "../../usePreviewUrl";
 import {
   CropGuideOverlay,
@@ -73,9 +74,6 @@ export function CropSelection({
         handle?: (typeof handles)[number];
       }
     | undefined
-  >(undefined);
-  const rotationDrag = useRef<
-    { id: number; startAngle: number; startRotation: number } | undefined
   >(undefined);
   function begin(
     event: PointerEvent<HTMLButtonElement>,
@@ -146,73 +144,6 @@ export function CropSelection({
     drag.current = undefined;
   }
 
-  function beginRotation(event: PointerEvent<HTMLDivElement>) {
-    if (
-      disabled ||
-      event.button !== 0 ||
-      rotationDrag.current ||
-      !image.current
-    )
-      return;
-    event.currentTarget.setPointerCapture(event.pointerId);
-    const bounds = image.current.getBoundingClientRect();
-    rotationDrag.current = {
-      id: event.pointerId,
-      startAngle: angleFromCenter(event.clientX, event.clientY, bounds),
-      startRotation: rotation,
-    };
-  }
-
-  function rotate(event: PointerEvent<HTMLDivElement>) {
-    const current = rotationDrag.current;
-    if (!current || current.id !== event.pointerId || !image.current) return;
-    const bounds = image.current.getBoundingClientRect();
-    const angle = angleFromCenter(event.clientX, event.clientY, bounds);
-    const delta = ((angle - current.startAngle + 540) % 360) - 180;
-    onRotationChange(normalizeRotation(current.startRotation + delta));
-  }
-
-  function finishRotation(event: PointerEvent<HTMLDivElement>) {
-    if (rotationDrag.current?.id === event.pointerId)
-      rotationDrag.current = undefined;
-  }
-
-  function cancelRotation(event: PointerEvent<HTMLDivElement>) {
-    const current = rotationDrag.current;
-    if (current?.id !== event.pointerId) return;
-    onRotationChange(current.startRotation);
-    rotationDrag.current = undefined;
-  }
-
-  function rotateWithKeyboard(event: KeyboardEvent<HTMLDivElement>) {
-    const step = event.shiftKey ? 10 : 1;
-    if (event.key === "Home") {
-      event.preventDefault();
-      onRotationChange(0);
-      return;
-    }
-    if (event.key === "End") {
-      event.preventDefault();
-      onRotationChange(180);
-      return;
-    }
-    const direction =
-      event.key === "ArrowRight" || event.key === "ArrowDown"
-        ? 1
-        : event.key === "ArrowLeft" || event.key === "ArrowUp"
-          ? -1
-          : 0;
-    if (!direction) return;
-    event.preventDefault();
-    onRotationChange(normalizeRotation(rotation + direction * step));
-  }
-
-  function angleFromCenter(x: number, y: number, bounds: DOMRect) {
-    const centerX = bounds.left + bounds.width / 2;
-    const centerY = bounds.top + bounds.height / 2;
-    return (Math.atan2(y - centerY, x - centerX) * 180) / Math.PI;
-  }
-
   const maxWidth = source.width - crop.x;
   const maxHeight = source.height - crop.y;
   return (
@@ -233,7 +164,9 @@ export function CropSelection({
               draggable={false}
               width={source.width}
               height={source.height}
-              style={{ transform: `rotate(${rotation}deg)` }}
+              style={{
+                transform: `rotate(${rotation}deg) scale(${rotationCoverScale(source, rotation)})`,
+              }}
             />
           </div>
           <div
@@ -297,27 +230,6 @@ export function CropSelection({
               />
             ))}
           </div>
-          <div
-            className="crop-rotate-control"
-            role="slider"
-            aria-label="Rotate image"
-            aria-valuemin={-180}
-            aria-valuemax={180}
-            aria-valuenow={rotation}
-            aria-valuetext={`${rotation} degrees`}
-            aria-disabled={disabled || undefined}
-            tabIndex={disabled ? -1 : 0}
-            onKeyDown={rotateWithKeyboard}
-            onPointerDown={beginRotation}
-            onPointerMove={rotate}
-            onPointerUp={finishRotation}
-            onPointerCancel={cancelRotation}
-            onLostPointerCapture={cancelRotation}
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4" />
-            </svg>
-          </div>
         </div>
       )}
       {preview && (
@@ -338,15 +250,26 @@ export function CropSelection({
           </div>
         </div>
       )}
+      {preview && (
+        <div
+          className="crop-rotation-control"
+          onDoubleClick={(event) => {
+            if (event.target instanceof HTMLInputElement)
+              onRotationChange(0);
+          }}
+        >
+          <RangeField
+            label="Rotation (°)"
+            min={-180}
+            max={180}
+            value={rotation}
+            unit="°"
+            onChange={onRotationChange}
+          />
+          <p className="small">Double-click the slider to reset to 0°.</p>
+        </div>
+      )}
       {aspectSettings}
-      <NumberField
-        label="Rotation (°)"
-        min={-180}
-        max={180}
-        step={1}
-        value={rotation}
-        onChange={(value) => onRotationChange(normalizeRotation(value))}
-      />
       <div className="field-grid">
         <NumberField
           label="Crop X (px)"
@@ -401,9 +324,4 @@ export function CropSelection({
       </div>
     </>
   );
-}
-
-function normalizeRotation(degrees: number) {
-  const normalized = ((degrees % 360) + 360) % 360;
-  return normalized > 180 ? normalized - 360 : normalized;
 }

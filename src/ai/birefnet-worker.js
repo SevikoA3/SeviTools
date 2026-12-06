@@ -1,20 +1,39 @@
 // The adapter imports the verified cached ORT bundle as a local blob module.
+let session;
+let loadMs = 0;
+
 onmessage = async ({ data }) => {
-  let session, image;
-  try {
+  if (data.type === "init") {
     const begin = performance.now();
-    self.fetch = () => {
-      throw Error("Network access is disabled in the inference Worker.");
-    };
-    ort.env.wasm.numThreads = 1;
-    ort.env.wasm.proxy = false;
-    ort.env.wasm.wasmBinary = data.wasm;
-    session = await ort.InferenceSession.create(data.model, {
-      executionProviders: ["wasm"],
-      graphOptimizationLevel: "basic",
-      executionMode: "sequential",
-    });
-    const loaded = performance.now();
+    try {
+      self.fetch = () => {
+        throw Error("Network access is disabled in the inference Worker.");
+      };
+      ort.env.wasm.numThreads = 1;
+      ort.env.wasm.proxy = false;
+      ort.env.wasm.wasmBinary = data.wasm;
+      session = await ort.InferenceSession.create(data.model, {
+        executionProviders: ["wasm"],
+        graphOptimizationLevel: "basic",
+        executionMode: "sequential",
+      });
+      loadMs = performance.now() - begin;
+      postMessage({ ready: true });
+    } catch (error) {
+      session = undefined;
+      postMessage({ error: error instanceof Error ? error.message : String(error) });
+    }
+    return;
+  }
+
+  if (data.type !== "process" || !session) {
+    postMessage({ error: "BiRefNet is not ready to process an image." });
+    return;
+  }
+
+  let image;
+  const begin = performance.now();
+  try {
     image = await createImageBitmap(data.image);
     if (image.width * image.height > 16777216)
       throw Error("BiRefNet output is limited to 16 megapixels.");
@@ -44,7 +63,7 @@ onmessage = async ({ data }) => {
     }
     ctx.putImageData(alpha, 0, 0);
     input.dispose();
-    for (const t of Object.values(out)) t.dispose();
+    for (const tensor of Object.values(out)) tensor.dispose();
     const canvas = new OffscreenCanvas(width, height),
       output = canvas.getContext("2d");
     output.drawImage(image, 0, 0);
@@ -54,19 +73,16 @@ onmessage = async ({ data }) => {
     output.drawImage(small, 0, 0, width, height);
     output.globalCompositeOperation = "source-over";
     const png = await canvas.convertToBlob({ type: "image/png" });
-    await session.release();
-    session = undefined;
     postMessage({
       png,
       width,
       height,
-      loadMs: loaded - begin,
+      loadMs,
       totalMs: performance.now() - begin,
     });
-  } catch (e) {
-    postMessage({ error: e instanceof Error ? e.message : String(e) });
+  } catch (error) {
+    postMessage({ error: error instanceof Error ? error.message : String(error) });
   } finally {
     image?.close();
-    await session?.release();
   }
 };

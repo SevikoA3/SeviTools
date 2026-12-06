@@ -27,6 +27,7 @@ import type {
   TrimRange,
 } from "./media-converter";
 import { assertConversionTracks } from "./media-converter";
+import { ensureAacEncoder } from "./aac-encoder";
 
 const maxOutputBytes = 48 * 1024 * 1024;
 type Request = {
@@ -213,6 +214,7 @@ async function probe(file: File): Promise<MediaProbe> {
     const audioInfo = audio
       ? { sampleRate: 48_000, numberOfChannels: 2 }
       : undefined;
+    if (audio) await ensureAacEncoder().catch(() => {});
     const videoOptions = { width, height, bitrate: 4_000_000, frameRate: 30 };
     const supportedVideo: Preset[] = [];
     for (const preset of videoPresets(!!audio)) {

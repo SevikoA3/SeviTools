@@ -2,6 +2,7 @@ import type {
   CompressionSettings,
   CompressionResult,
 } from "./image-compression";
+import { rotationCoverScale } from "../core/image-crop";
 import { LIMITS } from "./limits";
 
 self.onmessage = async (
@@ -85,6 +86,8 @@ self.onmessage = async (
     if (s.rotation) {
       ctx.translate(image.width / 2, image.height / 2);
       ctx.rotate((s.rotation * Math.PI) / 180);
+      const rotationScale = rotationCoverScale(image, s.rotation);
+      ctx.scale(rotationScale, rotationScale);
       ctx.translate(-image.width / 2, -image.height / 2);
     }
     ctx.drawImage(image, 0, 0);

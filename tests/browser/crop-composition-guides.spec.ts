@@ -53,6 +53,23 @@ async function downloadedPixel(
   );
 }
 
+async function setRotation(
+  page: import("@playwright/test").Page,
+  degrees: number,
+) {
+  const slider = page.getByRole("slider", { name: "Rotation (°)" });
+  await slider.evaluate((element, value) => {
+    const setValue = Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      "value",
+    )?.set;
+    setValue?.call(element, String(value));
+    element.dispatchEvent(new Event("input", { bubbles: true }));
+    element.dispatchEvent(new Event("change", { bubbles: true }));
+  }, degrees);
+  await expect(slider).toHaveValue(String(degrees));
+}
+
 async function openCropImage(page: import("@playwright/test").Page) {
   page.setDefaultTimeout(5000);
   await page.goto("/#crop-image");
@@ -222,25 +239,22 @@ test("crop aspect ratio and composition guide share one row below the image", as
   expect(Math.abs(ratio.y - guide.y)).toBeLessThanOrEqual(2);
 });
 
-test("crop rotation stays inside the source frame and exports rotated pixels", async ({
+test("crop rotation slider covers the source frame and exports rotated pixels", async ({
   page,
 }) => {
   await openQuadrantImage(page, "/#crop-image");
   const preview = page.locator(".crop-preview");
   const before = await preview.boundingBox();
-  const rotation = page.getByLabel("Rotation (°)", { exact: true });
-  await rotation.fill("90");
-  await rotation.press("Enter");
-  await expect(rotation).toHaveValue("90");
-  await expect(
-    page.getByRole("slider", { name: "Rotate image" }),
-  ).toBeVisible();
-  const rotationDial = page.getByRole("slider", { name: "Rotate image" });
-  await rotationDial.focus();
-  await rotationDial.press("ArrowRight");
-  await expect(rotationDial).toHaveAttribute("aria-valuenow", "91");
-  await rotation.fill("90");
-  await rotation.press("Enter");
+  const rotation = page.getByRole("slider", { name: "Rotation (°)" });
+  await expect(rotation).toHaveAttribute("min", "-180");
+  await expect(rotation).toHaveAttribute("max", "180");
+  await expect(rotation).toHaveValue("0");
+  await rotation.focus();
+  await rotation.press("End");
+  await expect(rotation).toHaveValue("180");
+  await rotation.press("Home");
+  await expect(rotation).toHaveValue("-180");
+  await setRotation(page, 90);
   await page.screenshot({
     path: "validation/image-crop-rotation.png",
     fullPage: true,
@@ -261,38 +275,14 @@ test("crop rotation stays inside the source frame and exports rotated pixels", a
   );
 });
 
-test("rotation supports pointer dragging as well as keyboard adjustment", async ({
+test("double-clicking the rotation slider resets it to zero", async ({
   page,
 }) => {
   await openQuadrantImage(page, "/#crop-image");
-  const dial = page.getByRole("slider", { name: "Rotate image" });
-  await expect(dial).toBeVisible();
-
-  await dial.focus();
-  await dial.press("ArrowRight");
-  await expect(dial).toHaveAttribute("aria-valuenow", "1");
-  await page.getByLabel("Rotation (°)", { exact: true }).fill("0");
-  await page.getByLabel("Rotation (°)", { exact: true }).press("Enter");
-
-  const preview = await page.locator(".crop-preview").boundingBox();
-  const dialBounds = await dial.boundingBox();
-  if (!preview || !dialBounds)
-    throw new Error("Rotation control is not visible.");
-  await page.mouse.move(
-    dialBounds.x + dialBounds.width / 2,
-    dialBounds.y + dialBounds.height / 2,
-  );
-  await page.mouse.down();
-  await page.mouse.move(
-    preview.x + preview.width * 0.75,
-    preview.y + preview.height / 2,
-    { steps: 4 },
-  );
-  await page.mouse.up();
-
-  const degrees = Number(await dial.getAttribute("aria-valuenow"));
-  expect(degrees).toBeGreaterThan(80);
-  expect(degrees).toBeLessThan(100);
+  const slider = page.getByRole("slider", { name: "Rotation (°)" });
+  await setRotation(page, 135);
+  await slider.dblclick();
+  await expect(slider).toHaveValue("0");
 });
 
 test("crop controls stay usable on a narrow dark viewport with reduced motion", async ({
@@ -334,9 +324,7 @@ test("image resizer applies crop rotation to its exported output", async ({
   page,
 }) => {
   await openQuadrantImage(page, "/#resize-image");
-  const rotation = page.getByLabel("Rotation (°)", { exact: true });
-  await rotation.fill("90");
-  await rotation.press("Enter");
+  await setRotation(page, 90);
   await page.getByRole("button", { name: "Resize image", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Download resized image", exact: true }),
@@ -346,13 +334,11 @@ test("image resizer applies crop rotation to its exported output", async ({
   ).toEqual([0, 0, 255]);
 });
 
-test("rotation clips source pixels to the original canvas bounds", async ({
+test("rotation fills all four source-frame corners", async ({
   page,
 }) => {
   await openQuadrantImage(page, "/#crop-image");
-  const rotation = page.getByLabel("Rotation (°)", { exact: true });
-  await rotation.fill("45");
-  await rotation.press("Enter");
+  await setRotation(page, 45);
 
   const downloadReady = page.waitForEvent("download");
   await page
@@ -361,12 +347,12 @@ test("rotation clips source pixels to the original canvas bounds", async ({
   const file = await downloadReady;
   const path = await file.path();
   if (!path) throw new Error("The image download has no temporary path.");
-  const alpha = Number(
+  const alpha = JSON.parse(
     execFileSync("python3", [
       "-c",
-      "from PIL import Image; import sys; print(Image.open(sys.argv[1]).convert('RGBA').getpixel((0,0))[3])",
+      "from PIL import Image; import json,sys; im=Image.open(sys.argv[1]).convert('RGBA'); w,h=im.size; print(json.dumps([im.getpixel((x,y))[3] for x,y in [(0,0),(w-1,0),(0,h-1),(w-1,h-1)]]))",
       path,
     ]).toString(),
   );
-  expect(alpha).toBe(0);
+  expect(alpha.every((value: number) => value > 0)).toBe(true);
 });

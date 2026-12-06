@@ -6,9 +6,7 @@ import { AudioRangeControls } from "./inspector/AudioRangeControls";
 import { VisualClipControls } from "./inspector/VisualClipControls";
 import { ClipTimingControls } from "./inspector/ClipTimingControls";
 import { useEditorImport } from "./useEditorImport";
-import { PreviewCanvas } from "./preview/PreviewCanvas";
-import { PreviewZoom } from "./preview/PreviewZoom";
-import { PreviewTransport } from "./preview/PreviewTransport";
+import { EditorPreviewPanel } from "./preview/EditorPreviewPanel";
 import { canvasBlob } from "../media/encode-canvas";
 import { download } from "../media/download";
 import { ExportSettings } from "./inspector/ExportSettings";
@@ -19,14 +17,13 @@ import { useProjectHistory } from "./history/useProjectHistory";
 import { EditorShortcuts } from "./EditorShortcuts";
 import { ImageComparison } from "./preview/ImageComparison";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Upload, FolderOpen, Image as ImageIcon, X } from "lucide-react";
+import { Image as ImageIcon, X } from "lucide-react";
 import {
   editClip,
   splitClip,
   unlinkClip,
   removeClip,
   duration,
-  clamp,
   normalizeTracks,
   addTrack,
   editTrack,
@@ -52,13 +49,12 @@ import {
 import { saveProject, restoreProject } from "../core/storage";
 import { Button, SelectField } from "../ui/primitives";
 import { Timeline } from "./timeline/Timeline";
-import { coversFrame } from "../core/snapping";
 import { sourceFormat, originalExport } from "../core/export-settings";
-import { cropToAspect } from "../core/image-crop";
-import { applyAudioRange, type AudioRangeAction } from "../core/audio-range";
-import AudioWaveform, { type AudioSelection } from "../ui/AudioWaveform";
 import { applyReversedAsset } from "../core/video-reverse";
 import { startVideoReverse } from "../media/video-reverse";
+import { useEditorCropControls } from "./useEditorCropControls";
+import { useEditorAudioSelection } from "./useEditorAudioSelection";
+import { useEditorKeyboardShortcuts } from "./useEditorKeyboardShortcuts";
 
 export default function Editor({
   kind,
@@ -115,11 +111,6 @@ export default function Editor({
     [timelineTool, setTimelineTool] = useState<"select" | "razor">("select"),
     [panel, setPanel] = useState("transform");
   const [frameFormat, setFrameFormat] = useState("image/png");
-  const [cropRatioPreset, setCropRatioPreset] = useState("free");
-  const [customCropRatio, setCustomCropRatio] = useState({
-    width: 1,
-    height: 1,
-  });
   const [exportSource, setExportSource] = useState<string>();
   const primarySource = assets.current.get(exportSource ?? "")?.asset;
   const exportCopySource = originalExport(
@@ -142,8 +133,6 @@ export default function Editor({
       return true;
     }
   });
-  const [previewZoom, setPreviewZoom] = useState(1);
-  const [stageWidth, setStageWidth] = useState(960);
   useEffect(() => {
     try {
       localStorage.setItem("sevitools-magnet", magnet ? "on" : "off");
@@ -155,87 +144,9 @@ export default function Editor({
     clock = useRef(new PreviewClock()),
     sequentialPreview = useRef(new SequentialPreviewFrames()),
     cancelJob = useRef<(() => void) | undefined>(undefined);
-  const previewPanel = useRef<HTMLElement>(null);
-  const previewStage = useRef<HTMLDivElement>(null);
-  const [stageHeight, setStageHeight] = useState(540);
   const [previewHeight, setPreviewHeight] = useState<number>();
-  useEffect(() => {
-    const element = previewPanel.current;
-    if (!element) return;
-    const observer = new ResizeObserver(() =>
-      setPreviewHeight(element.getBoundingClientRect().height),
-    );
-    observer.observe(element);
-    const stage = previewStage.current;
-    const stageObserver = new ResizeObserver(([entry]) => {
-      setStageHeight(Math.max(1, entry.contentRect.height));
-      setStageWidth(Math.max(1, entry.contentRect.width));
-    });
-    if (stage) stageObserver.observe(stage);
-    return () => {
-      observer.disconnect();
-      stageObserver.disconnect();
-    };
-  }, []);
   const clip = project.clips.find((c) => c.id === selected),
     loaded = clip ? assets.current.get(clip.assetId) : undefined;
-  const [audioSelection, setAudioSelection] = useState<
-    AudioSelection & { key: string }
-  >();
-  const [audioRangeAction, setAudioRangeAction] =
-    useState<AudioRangeAction>("keep");
-  const audioSelectionKey = `${clip?.id}:${clip?.in}:${clip?.out}`;
-  const selection: AudioSelection =
-    audioSelection?.key === audioSelectionKey
-      ? audioSelection
-      : { start: clip?.in ?? 0, end: clip?.out ?? 0 };
-  const changeAudioSelection = (next: AudioSelection) =>
-    setAudioSelection({ ...next, key: audioSelectionKey });
-  const cropPresetDraft = useRef<string | undefined>(undefined);
-  useEffect(() => {
-    if (!clip || !loaded || clip.kind !== "image") {
-      setCropRatioPreset("free");
-      cropPresetDraft.current = undefined;
-      return;
-    }
-    if (cropPresetDraft.current) {
-      setCropRatioPreset(cropPresetDraft.current);
-      cropPresetDraft.current = undefined;
-      return;
-    }
-    const aspect =
-      (clip.crop.width * loaded.asset.width) /
-      (clip.crop.height * loaded.asset.height);
-    const presets: [string, number][] = [
-      ["1/1", 1],
-      ["4/3", 4 / 3],
-      ["3/2", 3 / 2],
-      ["16/9", 16 / 9],
-      ["9/16", 9 / 16],
-    ];
-    const preset = presets.find(
-      ([, value]) => Math.abs(value - aspect) < 0.005,
-    );
-    if (preset) setCropRatioPreset(preset[0]);
-    else if (clip.crop.width === 1 && clip.crop.height === 1)
-      setCropRatioPreset("free");
-    else {
-      const width = clip.crop.width * loaded.asset.width;
-      const height = clip.crop.height * loaded.asset.height;
-      const scale = Math.min(1, 1000 / Math.max(width, height));
-      setCustomCropRatio({ width: width * scale, height: height * scale });
-      setCropRatioPreset("custom");
-    }
-  }, [
-    clip?.id,
-    clip?.crop.x,
-    clip?.crop.y,
-    clip?.crop.width,
-    clip?.crop.height,
-    clip?.kind,
-    loaded?.asset.width,
-    loaded?.asset.height,
-  ]);
   useEffect(() => {
     if (
       (selected || kind === "audio") &&
@@ -262,24 +173,6 @@ export default function Editor({
   const update = (patch: Partial<Clip>) => {
     if (clip) commit(editClip(project, clip.id, patch));
   };
-  const applySelection = () => {
-    if (!clip) return;
-    const next = applyAudioRange(
-      project,
-      clip.id,
-      selection.start,
-      selection.end,
-      audioRangeAction,
-    );
-    if (next === project) return;
-    commit(next);
-    setTime(Math.min(clip.start, duration(next)));
-    announce(
-      audioRangeAction === "keep"
-        ? "Selection extracted in this clip. Other clips are unchanged. Undo is available."
-        : "Selection deleted and the gap closed inside this clip. Other clips are unchanged. Undo is available.",
-    );
-  };
   const updateImageCrop = (crop: Clip["crop"]) => {
     if (!clip || !loaded || clip.kind !== "image") return;
     const width = Math.max(1, Math.round(crop.width * loaded.asset.width));
@@ -293,39 +186,18 @@ export default function Editor({
       height,
     });
   };
-  const setCropAspect = (value: string, customAspect?: number) => {
-    cropPresetDraft.current = undefined;
-    setCropRatioPreset(value);
-    if (value === "free" || !clip || !loaded) return;
-    if (value === "custom" && customAspect === undefined) return;
-    const aspect =
-      value === "custom"
-        ? (customAspect ?? customCropRatio.width / customCropRatio.height)
-        : (() => {
-            const [width, height] = value.split("/").map(Number);
-            return width / height;
-          })();
-    if (!Number.isFinite(aspect) || aspect <= 0) return;
-    if (value === "custom")
-      setCustomCropRatio((r) => ({
-        width: Number.isFinite(r.width) && r.width > 0 ? r.width : 1,
-        height: Number.isFinite(r.height) && r.height > 0 ? r.height : 1,
-      }));
-    const crop = cropToAspect(
-      clip.crop,
-      loaded.asset.width,
-      loaded.asset.height,
-      aspect,
-    );
-    if (
-      crop.x !== clip.crop.x ||
-      crop.y !== clip.crop.y ||
-      crop.width !== clip.crop.width ||
-      crop.height !== clip.crop.height
-    )
-      cropPresetDraft.current = value;
-    updateImageCrop(crop);
-  };
+  const cropControls = useEditorCropControls(
+    clip,
+    loaded?.asset,
+    updateImageCrop,
+  );
+  const audioSelection = useEditorAudioSelection({
+    project,
+    clip,
+    commit,
+    setTime,
+    announce,
+  });
   const split = (id: string, splitTime: number) => {
     const current = projectRef.current;
     const next = splitClip(current, id, splitTime);
@@ -771,93 +643,30 @@ export default function Editor({
     assets,
     commit,
   });
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement;
-      if (
-        busy ||
-        e.defaultPrevented ||
-        e.isComposing ||
-        target.closest(
-          'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"]',
-        ) ||
-        document.querySelector("dialog[open]")
-      )
-        return;
-      const key = e.key.toLowerCase(),
-        command = e.ctrlKey || e.metaKey;
-      if (command && !e.altKey) {
-        if (key === "z" || key === "y") {
-          e.preventDefault();
-          pause();
-          if (key === "y" || e.shiftKey) redo();
-          else undo();
-        } else if (key === "s") {
-          e.preventDefault();
-          if (!e.repeat) void save();
-        } else if (key === "o") {
-          e.preventDefault();
-          if (!e.repeat) fileInput.current?.click();
-        } else if (key === "b" && kind !== "image" && clip) {
-          e.preventDefault();
-          if (!e.repeat) split(clip.id, time);
-        } else if (key === "e" && e.shiftKey) {
-          e.preventDefault();
-          if (!e.repeat && project.clips.length)
-            void (kind === "image" ? exportImage() : exportMedia());
-        }
-        return;
-      }
-      if (command || e.altKey) return;
-      if (key === "escape" && drag.cancelActiveDrag()) {
-        e.preventDefault();
-      } else if (key === "s" && !e.repeat) {
-        e.preventDefault();
-        setMagnet((v) => !v);
-      } else if (key === "r" && !e.repeat && kind !== "audio") {
-        e.preventDefault();
-        setRatio((v) => !v);
-      } else if (kind !== "image" && key === "c" && !e.repeat) {
-        e.preventDefault();
-        setTimelineTool("razor");
-      } else if (kind !== "image" && key === "v" && !e.repeat) {
-        e.preventDefault();
-        setTimelineTool("select");
-      } else if (
-        (key === "delete" || key === "backspace") &&
-        clip &&
-        !e.repeat
-      ) {
-        e.preventDefault();
-        commit(removeClip(project, clip.id));
-      } else if (key === "m" && clip?.kind === "audio" && !e.repeat) {
-        e.preventDefault();
-        update({ muted: !clip.muted });
-      } else if (kind !== "image" && project.clips.length) {
-        if (
-          key === " " &&
-          (!target.closest("button, a, summary") ||
-            target.closest(".timeline-clip"))
-        ) {
-          e.preventDefault();
-          if (!e.repeat) void togglePlay();
-        } else if (key === "k") {
-          e.preventDefault();
-          pause();
-        } else if (key === "j" || key === "l") {
-          e.preventDefault();
-          void seek(
-            clamp(
-              time + (key === "j" ? -1 : 1) * (e.shiftKey ? 5 : 1),
-              0,
-              duration(project),
-            ),
-          );
-        }
-      }
-    };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
+  useEditorKeyboardShortcuts({
+    kind,
+    busy,
+    clip,
+    project,
+    time,
+    cancelActiveDrag: drag.cancelActiveDrag,
+    actions: {
+      pause,
+      undo,
+      redo,
+      save,
+      openFile: () => fileInput.current?.click(),
+      split,
+      exportImage,
+      exportMedia,
+      togglePlay,
+      seek,
+      commit,
+      update,
+    },
+    setMagnet,
+    setRatio,
+    setTimelineTool,
   });
   return (
     <div className="editor">
@@ -912,130 +721,32 @@ export default function Editor({
           onImport={() => fileInput.current?.click()}
           onRestore={restore}
         />
-        <section
-          className="preview-panel panel"
-          ref={previewPanel}
-          aria-label="Media preview"
-        >
-          <header className="panel-head">
-            <span>
-              {kind === "audio" ? "Audio waveform" : "Preview"}{" "}
-              <small>
-                {kind === "audio"
-                  ? "Full source · select a range"
-                  : `${project.width} × ${project.height} px`}
-              </small>
-            </span>
-            {kind !== "audio" || project.clips.length > 0 ? (
-              <PreviewZoom
-                kind={kind}
-                zoom={previewZoom}
-                setZoom={setPreviewZoom}
-                disabled={!project.clips.length}
-              />
-            ) : (
-              <span className="mono">{time.toFixed(3)} s</span>
-            )}
-          </header>
-          <div
-            ref={previewStage}
-            className={`preview-stage ${kind === "audio" ? "audio-stage" : ""} ${project.clips.length ? "has-media" : ""}`}
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={(e) => {
-              e.preventDefault();
-              if (!busy && e.dataTransfer.files[0])
-                void importFile(e.dataTransfer.files[0]);
-            }}
-          >
-            {!project.clips.length ? (
-              <div className="empty-preview">
-                <div className="empty-icon">
-                  <Upload size={30} strokeWidth={1.2} />
-                </div>
-                <h2>Start with your own file.</h2>
-                <p>
-                  Drop a file here or open one from your device.
-                  <br />
-                  Nothing is uploaded.
-                </p>
-                <Button
-                  variant="primary"
-                  onClick={() => fileInput.current?.click()}
-                  disabled={busy}
-                >
-                  <FolderOpen size={17} />
-                  Open a local file
-                </Button>
-                <small>
-                  {kind === "image"
-                    ? "PNG, JPEG, WebP"
-                    : kind === "video"
-                      ? "Video + audio · decoder checked on import"
-                      : "Mono / stereo · up to 180 seconds"}
-                </small>
-              </div>
-            ) : kind === "audio" ? (
-              clip && loaded ? (
-                <AudioWaveform
-                  key={audioSelectionKey}
-                  loaded={loaded}
-                  clip={clip}
-                  selection={selection}
-                  time={time}
-                  width={stageWidth * previewZoom}
-                  disabled={busy}
-                  onChange={changeAudioSelection}
-                />
-              ) : (
-                <p className="muted-text">
-                  Select an audio clip in the timeline to edit its range.
-                </p>
-              )
-            ) : (
-              <PreviewCanvas
-                project={project}
-                projectRef={projectRef}
-                clip={clip}
-                busy={busy}
-                ratio={ratio}
-                canvas={canvas}
-                stageWidth={stageWidth}
-                stageHeight={stageHeight}
-                zoom={previewZoom}
-                drag={drag}
-                pause={pause}
-                transform={transform}
-                commit={commit}
-              />
-            )}
-          </div>
-          {clip && clip.kind !== "audio" && drag.activeTransform && (
-            <div
-              className="preview-coverage"
-              role="status"
-              title="Only media bounds are covered. Transparent areas inside the source file remain transparent."
-            >
-              {coversFrame(drag.activeTransform, project.width, project.height)
-                ? "Frame covered by media"
-                : "Frame is not covered by media"}
-            </div>
-          )}
-          <PreviewTransport
-            kind={kind}
-            magnet={magnet}
-            setMagnet={setMagnet}
-            disabled={!project.clips.length || busy}
-            busy={busy}
-            duration={duration(project)}
-            time={time}
-            playing={playing}
-            preparingAudio={preparingAudio}
-            compareImages={compareImages}
-            togglePlay={togglePlay}
-            pause={pause}
-            seek={seek}
-          />
-        </section>
+        <EditorPreviewPanel
+          kind={kind}
+          project={project}
+          projectRef={projectRef}
+          clip={clip}
+          loaded={loaded}
+          busy={busy}
+          ratio={ratio}
+          canvas={canvas}
+          drag={drag}
+          time={time}
+          playing={playing}
+          preparingAudio={preparingAudio}
+          magnet={magnet}
+          setMagnet={setMagnet}
+          audioSelection={audioSelection}
+          importFile={importFile}
+          openFile={() => fileInput.current?.click()}
+          pause={pause}
+          transform={transform}
+          commit={commit}
+          compareImages={compareImages}
+          togglePlay={togglePlay}
+          seek={seek}
+          onHeightChange={setPreviewHeight}
+        />
         {kind !== "image" && (
           <Timeline
             project={project}
@@ -1111,13 +822,13 @@ export default function Editor({
                 {kind === "audio" && (
                   <AudioRangeControls
                     clip={clip}
-                    selection={selection}
-                    audioRangeAction={audioRangeAction}
-                    setAudioRangeAction={setAudioRangeAction}
-                    changeAudioSelection={changeAudioSelection}
+                    selection={audioSelection.selection}
+                    audioRangeAction={audioSelection.action}
+                    setAudioRangeAction={audioSelection.setAction}
+                    changeAudioSelection={audioSelection.changeSelection}
                     seek={seek}
                     atClipLimit={project.clips.length >= LIMITS.clips}
-                    applySelection={applySelection}
+                    applySelection={audioSelection.applySelection}
                   />
                 )}
                 {clip.kind !== "audio" && (
@@ -1132,10 +843,10 @@ export default function Editor({
                     imageCrop={
                       kind === "image" && loaded
                         ? {
-                            preset: cropRatioPreset,
-                            custom: customCropRatio,
-                            setCustom: setCustomCropRatio,
-                            setAspect: setCropAspect,
+                            preset: cropControls.preset,
+                            custom: cropControls.custom,
+                            setCustom: cropControls.setCustom,
+                            setAspect: cropControls.setAspect,
                           }
                         : undefined
                     }

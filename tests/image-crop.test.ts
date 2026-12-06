@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   cropToAspect,
+  rotationCoverScale,
   resizePixelCropFromHandle,
 } from "../src/core/image-crop";
 
@@ -61,5 +62,36 @@ describe("resizing image crop handles", () => {
     );
 
     expect(resized).toEqual({ x: 20, y: 20, width: 110, height: 80 });
+  });
+});
+
+describe("rotated image coverage", () => {
+  it("scales the source until every crop-frame corner remains inside it", () => {
+    const source = { width: 320, height: 200 };
+    const angle = (45 * Math.PI) / 180;
+    const scale = rotationCoverScale(source, 45);
+    const cosine = Math.cos(angle);
+    const sine = Math.sin(angle);
+
+    for (const x of [-source.width / 2, source.width / 2]) {
+      for (const y of [-source.height / 2, source.height / 2]) {
+        const sourceX = cosine * x + sine * y;
+        const sourceY = -sine * x + cosine * y;
+        expect(Math.abs(sourceX)).toBeLessThanOrEqual(
+          (source.width * scale) / 2,
+        );
+        expect(Math.abs(sourceY)).toBeLessThanOrEqual(
+          (source.height * scale) / 2,
+        );
+      }
+    }
+  });
+
+  it("keeps the source scale at zero and full-turn rotations", () => {
+    const source = { width: 320, height: 200 };
+
+    expect(rotationCoverScale(source, 0)).toBe(1);
+    expect(rotationCoverScale(source, 360)).toBe(1);
+    expect(rotationCoverScale(source, -360)).toBe(1);
   });
 });

@@ -33,6 +33,36 @@ test("sidebar categories expose direct tool links and keep the current link mark
   );
 });
 
+test("catalog category tabs navigate to their category hashes", async ({
+  page,
+}) => {
+  await page.goto("/#home");
+  const tabs = page.getByRole("tablist", { name: "Tool category" });
+  for (const category of [
+    { name: "Image", hash: "#images" },
+    { name: "Video", hash: "#videos" },
+    { name: "Audio", hash: "#audios" },
+    { name: "All tools", hash: "#home" },
+  ]) {
+    const tab = tabs.getByRole("tab", { name: category.name, exact: true });
+    await tab.click();
+    await expect(page).toHaveURL(new RegExp(`${category.hash}$`));
+    await expect(tab).toHaveAttribute("aria-selected", "true");
+  }
+});
+
+test("keyboard category navigation keeps focus on the selected tab", async ({
+  page,
+}) => {
+  await page.goto("/#home");
+  const tabs = page.getByRole("tablist", { name: "Tool category" });
+  const image = tabs.getByRole("tab", { name: "Image", exact: true });
+  await tabs.getByRole("tab", { name: "All tools", exact: true }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page).toHaveURL(/#images$/);
+  await expect(image).toBeFocused();
+});
+
 test.describe("touch navigation", () => {
   test.use({ hasTouch: true });
   test("mobile sidebar names its icons and opens individual audio tools without page overflow", async ({
@@ -71,22 +101,22 @@ test.describe("touch navigation", () => {
   });
 });
 
-test("each category toggles with a click or Space without leaving its page", async ({
+test("sidebar categories toggle with click or Space without changing the route", async ({
   page,
 }) => {
   await page.goto("/#home");
   const nav = page.getByRole("navigation", { name: "Workspace" });
-  for (const [name, hash] of [
-    ["Image", "images"],
-    ["Video", "videos"],
-    ["Audio", "audios"],
+  for (const name of [
+    "Image",
+    "Video",
+    "Audio",
   ]) {
     const category = nav.getByRole("button", { name, exact: true });
     await category.click();
     await expect(category).toHaveAttribute("aria-expanded", "true");
     await category.click();
     await expect(category).toHaveAttribute("aria-expanded", "false");
-    await expect(page).toHaveURL(new RegExp(`#${hash}$`));
+    await expect(page).toHaveURL(/#home$/);
     await expect(category).toBeFocused();
     await expect(nav.getByRole("link")).toHaveCount(0);
     await category.press("Space");

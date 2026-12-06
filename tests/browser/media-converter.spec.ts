@@ -20,7 +20,9 @@ test("converts a local MP4 to an available video format and hands it to video tr
   await expect
     .poll(() => videoFormat.locator("option").count())
     .toBeGreaterThan(0);
-  await videoFormat.selectOption({ index: 0 });
+  const h264Aac = videoFormat.locator('option[value="mp4-avc-aac"]');
+  await expect(h264Aac).toHaveCount(1);
+  await videoFormat.selectOption("mp4-avc-aac");
   await page.getByRole("button", { name: "Convert video" }).click();
   await expect(
     page.getByRole("button", { name: "Download converted video" }),
@@ -35,7 +37,7 @@ test("converts a local MP4 to an available video format and hands it to video tr
         "-v",
         "error",
         "-show_entries",
-        "format=duration:stream=codec_type",
+        "format=duration:stream=codec_type,codec_name",
         "-of",
         "json",
         (await file.path())!,
@@ -45,10 +47,14 @@ test("converts a local MP4 to an available video format and hands it to video tr
   );
   expect(Number(metadata.format.duration)).toBeGreaterThan(17.9);
   expect(metadata.streams).toEqual(
-    expect.arrayContaining([expect.objectContaining({ codec_type: "video" })]),
+    expect.arrayContaining([
+      expect.objectContaining({ codec_type: "video", codec_name: "h264" }),
+    ]),
   );
   expect(metadata.streams).toEqual(
-    expect.arrayContaining([expect.objectContaining({ codec_type: "audio" })]),
+    expect.arrayContaining([
+      expect.objectContaining({ codec_type: "audio", codec_name: "aac" }),
+    ]),
   );
   await page.getByRole("button", { name: "Trim converted video" }).click();
   await expect(page).toHaveURL(/#trim-video$/);

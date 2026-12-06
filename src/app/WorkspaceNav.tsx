@@ -18,8 +18,10 @@ export default function WorkspaceNav({
   navigate: (id: string) => void;
 }) {
   const currentList = useRef<HTMLUListElement>(null);
-  const [collapsed, setCollapsed] = useState<string>();
-  useEffect(() => setCollapsed(undefined), [category]);
+  const [expandedCategory, setExpandedCategory] = useState<string | undefined>(
+    category,
+  );
+  useEffect(() => setExpandedCategory(category), [category]);
   useEffect(() => {
     const list = currentList.current;
     if (!list) return;
@@ -34,7 +36,7 @@ export default function WorkspaceNav({
     if (link.left < viewport.left) list.scrollLeft -= viewport.left - link.left;
     else if (link.right > viewport.right)
       list.scrollLeft += link.right - viewport.right;
-  }, [route, collapsed]);
+  }, [route, expandedCategory]);
   return (
     <nav className="sidebar-nav workspace-nav" aria-label="Workspace">
       <button
@@ -48,7 +50,7 @@ export default function WorkspaceNav({
       </button>
       {categories.map(({ id, kind, label, Icon }) => {
         const active = category === id;
-        const expanded = active && collapsed !== id;
+        const expanded = expandedCategory === id;
         return (
           <div className="sidebar-category" key={id}>
             <button
@@ -59,16 +61,12 @@ export default function WorkspaceNav({
               aria-expanded={expanded}
               aria-controls={`sidebar-${id}`}
               onClick={(event) => {
-                if (!active) {
-                  navigate(id);
-                  return;
-                }
                 if (
                   expanded &&
                   currentList.current?.contains(document.activeElement)
                 )
                   event.currentTarget.focus();
-                setCollapsed(expanded ? id : undefined);
+                setExpandedCategory(expanded ? undefined : id);
               }}
             >
               <Icon size={19} aria-hidden="true" />

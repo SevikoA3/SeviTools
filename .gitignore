@@ -13,6 +13,7 @@ playwright-report/
 # Keep only the root README, build-required notices and model attribution Markdown.
 *.md
 *.mdx
+!/AGENTS.md
 !/README.md
 !/THIRD_PARTY_NOTICES.md
 !/public/models/birefnet/README.md

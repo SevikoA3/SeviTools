@@ -1,6 +1,6 @@
 .crop-preview {
   position: relative;
-  margin: calc(var(--space-6) + 20px) auto var(--space-6);
+  margin: var(--space-6) auto;
   width: calc(100% - 44px);
   background: var(--muted);
   user-select: none;
@@ -92,36 +92,6 @@
   outline: 2px solid white;
   outline-offset: 1px;
   box-shadow: 0 0 0 1px #11151a;
-}
-.crop-rotate-control {
-  position: absolute;
-  z-index: 4;
-  top: -44px;
-  left: 50%;
-  display: grid;
-  width: 44px;
-  height: 44px;
-  transform: translateX(-50%);
-  place-items: center;
-  border: 1px solid var(--border);
-  border-radius: 50%;
-  background: var(--card);
-  color: var(--foreground);
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-}
-.crop-rotate-control:active {
-  cursor: grabbing;
-}
-.crop-rotate-control svg {
-  width: 20px;
-  height: 20px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.7;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 .crop-tool-controls {
   display: grid;

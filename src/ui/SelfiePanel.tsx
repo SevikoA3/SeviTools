@@ -5,7 +5,7 @@ import { SELFIE } from "../ai/selfie-manifest";
 import { segmentPerson, type SelfieResult } from "../ai/selfie";
 import { download } from "../media/download";
 import { BIREFNET } from "../ai/birefnet-manifest";
-import { segmentBackground } from "../ai/birefnet";
+import { createBirefnetRunner } from "../ai/birefnet";
 export default function SelfiePanel({
   model = "selfie",
   disabled,
@@ -33,7 +33,12 @@ export default function SelfiePanel({
     [result, setResult] = useState<SelfieResult>(),
     [url, setURL] = useState<string>();
   const mounted = useRef(true),
-    controller = useRef<AbortController | undefined>(undefined);
+    controller = useRef<AbortController | undefined>(undefined),
+    birefnetRunner = useRef<
+      ReturnType<typeof createBirefnetRunner> | undefined
+    >(undefined);
+  if (!birefnetRunner.current)
+    birefnetRunner.current = createBirefnetRunner();
   useEffect(() => {
     mounted.current = true;
     void hasModel(manifest)
@@ -44,6 +49,7 @@ export default function SelfiePanel({
     return () => {
       mounted.current = false;
       controller.current?.abort();
+      birefnetRunner.current?.dispose();
     };
   }, [manifest]);
   useEffect(() => {
@@ -126,9 +132,9 @@ export default function SelfiePanel({
                 setStatus(`Creating ${subject} mask in a Worker…`);
                 const image = await getImage();
                 signal.throwIfAborted();
-                const output = await (
-                  general ? segmentBackground : segmentPerson
-                )(image, signal);
+                const output = general
+                  ? await birefnetRunner.current!.run(image, signal)
+                  : await segmentPerson(image, signal);
                 if (mounted.current) {
                   setResult(output);
                   setStatus(
@@ -149,6 +155,7 @@ export default function SelfiePanel({
                 )
               )
                 void run(async () => {
+                  if (general) birefnetRunner.current?.dispose();
                   await removeModel(manifest);
                   setReady(false);
                   setResult(undefined);

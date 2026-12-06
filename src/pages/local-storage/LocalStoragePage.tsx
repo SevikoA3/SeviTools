@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { HardDrive } from "lucide-react";
 import { deleteProject } from "../../core/storage";
 import { Button } from "../../ui/primitives";
+import { clearApplicationCache } from "../../core/app-cache";
 
 export default function LocalStoragePage() {
   const [storage, setStorage] = useState<StorageEstimate>();
@@ -52,8 +53,7 @@ export default function LocalStoragePage() {
               )
             )
               return;
-            for (const k of await caches.keys())
-              if (k.startsWith("sevitools-")) await caches.delete(k);
+            await clearApplicationCache();
             setLocalStatus(
               "Application cache cleared. Reload while online to prepare for offline use again.",
             );

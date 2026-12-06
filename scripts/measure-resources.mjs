@@ -92,15 +92,66 @@ for (const kind of ["image", "audio", "mirage", "selfie", "birefnet"]) {
   try {
     await page.goto(`${base}/#${kind === 'audio' ? 'audio' : 'image'}`);
     const imports = [];
-    if(kind==='mirage'||kind==='selfie'||kind==='birefnet'){
-      const name=kind==='mirage'?'Mirage':kind==='birefnet'?'BiRefNet':'SelfieSegmenter';
-      await page.locator('input[type=file]').setInputFiles(kind==='mirage'?path.resolve('tests/fixtures/ai/mirage/coffee.png'):path.join(fixture,'16mp.png'));
-      const install=performance.now();await page.getByRole('button',{name:new RegExp(`^Unduh ${name} ·`)}).click();
-      const run=page.getByRole('button',{name:kind==='mirage'?'Analisis gambar / frame':kind==='birefnet'?'Hapus latar umum → PNG':'Hapus latar manusia → PNG',exact:true});await expect(run).toBeEnabled({timeout:30000});
-      const downloadMs=performance.now()-install,runs=[];
-      for(let i=0;i<2;i++){const at=performance.now();await run.click();await expect(page.getByRole('status',{name:`Status ${name}`,exact:true})).toContainText('Selesai',{timeout:120000});await expect(run).toBeEnabled();runs.push(performance.now()-at);await sample();}
-      results.push({kind,scenario:kind==='mirage'?'Real coffee composition; explicit cache download; first and repeat inference, new worker per call':'4096×4096 input/output composition, explicit cache download; first and repeat person inference, new worker per call; solid fixture is resource stress, not quality',downloadMs,callMs:runs,totalMs:performance.now()-begin,sampledChromeTreePeakRSSBytes:peak,launchRSSBytes:baseline,unexpectedNetwork:requests.filter(r=>r.method!=='GET'||(!r.url.startsWith(`${base}/`)&&!r.url.startsWith('blob:')))});
-      console.log(JSON.stringify(results.at(-1)));continue;
+    if (kind === "mirage" || kind === "selfie" || kind === "birefnet") {
+      const name =
+        kind === "mirage"
+          ? "Mirage"
+          : kind === "birefnet"
+            ? "BiRefNet"
+            : "SelfieSegmenter";
+      const imagePath =
+        kind === "mirage"
+          ? path.resolve("tests/fixtures/ai/mirage/coffee.png")
+          : path.join(fixture, "16mp.png");
+      await page.locator('input[type="file"]').setInputFiles(imagePath);
+
+      const installStart = performance.now();
+      await page
+        .getByRole("button", { name: new RegExp("^Unduh " + name + " ·") })
+        .click();
+      const runName =
+        kind === "mirage"
+          ? "Analisis gambar / frame"
+          : kind === "birefnet"
+            ? "Hapus latar umum → PNG"
+            : "Hapus latar manusia → PNG";
+      const run = page.getByRole("button", { name: runName, exact: true });
+      await expect(run).toBeEnabled({ timeout: 30000 });
+
+      const downloadMs = performance.now() - installStart;
+      const runs = [];
+      for (let index = 0; index < 2; index++) {
+        const callStart = performance.now();
+        await run.click();
+        await expect(
+          page.getByRole("status", { name: "Status " + name, exact: true }),
+        ).toContainText("Selesai", { timeout: 120000 });
+        await expect(run).toBeEnabled();
+        runs.push(performance.now() - callStart);
+        await sample();
+      }
+
+      const scenario =
+        kind === "mirage"
+          ? "Real coffee composition; explicit cache download; first and repeat inference, new worker per call"
+          : "4096×4096 input/output composition, explicit cache download; first and repeat person inference, new worker per call; solid fixture is resource stress, not quality";
+      results.push({
+        kind,
+        scenario,
+        downloadMs,
+        callMs: runs,
+        totalMs: performance.now() - begin,
+        sampledChromeTreePeakRSSBytes: peak,
+        launchRSSBytes: baseline,
+        unexpectedNetwork: requests.filter(
+          (request) =>
+            request.method !== "GET" ||
+            (!request.url.startsWith(base + "/") &&
+              !request.url.startsWith("blob:")),
+        ),
+      });
+      console.log(JSON.stringify(results.at(-1)));
+      continue;
     } else if (kind === "image") {
       const at = performance.now();
       await page

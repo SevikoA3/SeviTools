@@ -19,7 +19,25 @@ export async function denoiseSpeech(
 ): Promise<SpeechResult> {
   const data = await readModel(GTCRN, signal);
   signal.throwIfAborted();
-  const prefix = `onmessage=async({data})=>{try{const begin=performance.now();let ready,fail;const initialized=new Promise((r,j)=>{ready=r;fail=j;});self.fetch=()=>{throw Error('Network access is disabled in the inference Worker.');};var Module={wasmBinary:data.wasm,getPreloadedPackage:()=>data.model,onRuntimeInitialized:()=>ready(),onAbort:e=>fail(Error(e))};\n`;
+  const prefix = `onmessage = async ({ data }) => {
+  try {
+    const begin = performance.now();
+    let resolveRuntime;
+    let rejectRuntime;
+    const initialized = new Promise((resolve, reject) => {
+      resolveRuntime = resolve;
+      rejectRuntime = reject;
+    });
+    self.fetch = () => {
+      throw Error("Network access is disabled in the inference Worker.");
+    };
+    var Module = {
+      wasmBinary: data.wasm,
+      getPreloadedPackage: () => data.model,
+      onRuntimeInitialized: () => resolveRuntime(),
+      onAbort: (error) => rejectRuntime(Error(error)),
+    };
+  `;
   const url = URL.createObjectURL(
     new Blob([prefix, data[0], "\n", data[1], "\n", source], {
       type: "text/javascript",

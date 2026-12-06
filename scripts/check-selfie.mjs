@@ -14,17 +14,76 @@ const browser = await chromium.launch({
 const page = await browser.newPage(),
   network = [];
 const worker = `importScripts('/vision_bundle.js');
-const Vision=self.Vision||self.exports;
-onmessage=async()=>{try{
-const start=performance.now();
-const segmenter=await Vision.ImageSegmenter.createFromOptions({wasmLoaderPath:'/runtime.js',wasmBinaryPath:'/runtime.wasm'},{baseOptions:{modelAssetBuffer:new Uint8Array(await(await fetch('/model.tflite')).arrayBuffer()),delegate:'CPU'},runningMode:'IMAGE',outputCategoryMask:true,outputConfidenceMasks:true});
-const loaded=performance.now(),image=await createImageBitmap(await(await fetch('/fixture.png')).blob());
-const canvas=new OffscreenCanvas(image.width,image.height),ctx=canvas.getContext('2d');ctx.drawImage(image,0,0);image.close();
-const runs=[];let alpha;
-for(let i=0;i<2;i++){const at=performance.now();segmenter.segment(canvas,r=>{const masks=r.confidenceMasks;alpha=new Float32Array(masks.at(-1).getAsFloat32Array());runs.push({ms:performance.now()-at,labels:segmenter.getLabels(),count:masks.length,width:masks[0].width,height:masks[0].height,min:Math.min(...alpha.slice(0,10000)),categoryAt:[r.categoryMask.getAsUint8Array()[110*canvas.width+200],r.categoryMask.getAsUint8Array()[10*canvas.width+10]],samples:[alpha[110*canvas.width+200],alpha[330*canvas.width+240],alpha[10*canvas.width+10],alpha[200*canvas.width+500]]});});}
-const data=ctx.getImageData(0,0,canvas.width,canvas.height);for(let i=0;i<alpha.length;i++)data.data[i*4+3]=Math.round(255*alpha[i]);ctx.putImageData(data,0,0);
-const blob=await canvas.convertToBlob({type:'image/png'}),png=await blob.arrayBuffer();segmenter.close();postMessage({loadMs:loaded-start,runs,png},[png]);
-}catch(e){postMessage({error:String(e),stack:e.stack});}};`;
+const Vision = self.Vision || self.exports;
+
+onmessage = async () => {
+  try {
+    const start = performance.now();
+    const segmenter = await Vision.ImageSegmenter.createFromOptions(
+      { wasmLoaderPath: '/runtime.js', wasmBinaryPath: '/runtime.wasm' },
+      {
+        baseOptions: {
+          modelAssetBuffer: new Uint8Array(
+            await (await fetch('/model.tflite')).arrayBuffer(),
+          ),
+          delegate: 'CPU',
+        },
+        runningMode: 'IMAGE',
+        outputCategoryMask: true,
+        outputConfidenceMasks: true,
+      },
+    );
+    const loaded = performance.now();
+    const fixture = await (await fetch('/fixture.png')).blob();
+    const image = await createImageBitmap(fixture);
+    const canvas = new OffscreenCanvas(image.width, image.height);
+    const context = canvas.getContext('2d');
+    context.drawImage(image, 0, 0);
+    image.close();
+    const runs = [];
+    let alpha;
+
+    for (let index = 0; index < 2; index++) {
+      const inferenceStart = performance.now();
+      segmenter.segment(canvas, (result) => {
+        const masks = result.confidenceMasks;
+        alpha = new Float32Array(masks.at(-1).getAsFloat32Array());
+        const categoryMask = result.categoryMask.getAsUint8Array();
+        runs.push({
+          ms: performance.now() - inferenceStart,
+          labels: segmenter.getLabels(),
+          count: masks.length,
+          width: masks[0].width,
+          height: masks[0].height,
+          min: Math.min(...alpha.slice(0, 10000)),
+          categoryAt: [
+            categoryMask[110 * canvas.width + 200],
+            categoryMask[10 * canvas.width + 10],
+          ],
+          samples: [
+            alpha[110 * canvas.width + 200],
+            alpha[330 * canvas.width + 240],
+            alpha[10 * canvas.width + 10],
+            alpha[200 * canvas.width + 500],
+          ],
+        });
+      });
+    }
+
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+    for (let index = 0; index < alpha.length; index++) {
+      pixels.data[index * 4 + 3] = Math.round(255 * alpha[index]);
+    }
+    context.putImageData(pixels, 0, 0);
+    const blob = await canvas.convertToBlob({ type: 'image/png' });
+    const png = await blob.arrayBuffer();
+    segmenter.close();
+    postMessage({ loadMs: loaded - start, runs, png }, [png]);
+  } catch (error) {
+    postMessage({ error: String(error), stack: error.stack });
+  }
+};
+`;
 await page.route("**/*", async (route) => {
   const u = new URL(route.request().url());
   network.push(u.href);

@@ -11,30 +11,75 @@ const browser = await chromium.launch({
 const page = await browser.newPage();
 const network = [];
 const worker = `importScripts('/cactus.js');
-onmessage=async e=>{
+onmessage = async (event) => {
   try {
-    const begin=performance.now();
-    const module=await createCactus({wasmBinary:await(await fetch('/cactus.wasm')).arrayBuffer()});
-    const bytes=new Uint8Array(await(await fetch('/mirage.cact')).arrayBuffer());
-    const p=module._malloc(bytes.length);module.HEAPU8.set(bytes,p);
-    const result=module._cactus_load(p,BigInt(bytes.length));module._free(p);
-    if(result<0)throw new Error(module.ccall('cactus_last_error','string',[],[]));
-    const loaded=performance.now();
-    const image=await createImageBitmap(await(await fetch('/fixture.png')).blob());
-    const canvas=new OffscreenCanvas(image.width,image.height),ctx=canvas.getContext('2d');ctx.drawImage(image,0,0);image.close();
-    const data=ctx.getImageData(0,0,canvas.width,canvas.height).data,rgb=new Uint8Array(canvas.width*canvas.height*3);
-    for(let i=0,j=0;i<data.length;i+=4){rgb[j++]=data[i];rgb[j++]=data[i+1];rgb[j++]=data[i+2];}
-    const pixels=module._malloc(rgb.length),out=module._malloc(1024*1024);module.HEAPU8.set(rgb,pixels);
-    const runs=[];
-    for(let i=0;i<2;i++){
-      const start=performance.now();
-      const count=module.ccall('cactus_describe','number',['number','number','number','string','string','string','number','number'],[pixels,canvas.width,canvas.height,JSON.stringify({sections:['scene','objects'],max_objects:8,max_tokens:e.data.maxTokens}),'en','',out,1024*1024]);
-      if(count<0)throw new Error(module.ccall('cactus_last_error','string',[],[]));
-      runs.push({ms:performance.now()-start,count,text:module.UTF8ToString(out),heapBytes:module.HEAPU8.buffer.byteLength});
+    const begin = performance.now();
+    const wasm = await (await fetch('/cactus.wasm')).arrayBuffer();
+    const module = await createCactus({ wasmBinary: wasm });
+    const modelBytes = await (await fetch('/mirage.cact')).arrayBuffer();
+    const model = new Uint8Array(modelBytes);
+    const modelPointer = module._malloc(model.length);
+    module.HEAPU8.set(model, modelPointer);
+    const loadResult = module._cactus_load(modelPointer, BigInt(model.length));
+    module._free(modelPointer);
+    if (loadResult < 0) {
+      throw new Error(module.ccall('cactus_last_error', 'string', [], []));
     }
-    module._free(pixels);module._free(out);
-    postMessage({loadMs:loaded-begin,models:module._cactus_models(),runs});
-  } catch(error){postMessage({error:String(error),stack:error.stack});}
+    const loaded = performance.now();
+    const fixture = await (await fetch('/fixture.png')).blob();
+    const image = await createImageBitmap(fixture);
+    const canvas = new OffscreenCanvas(image.width, image.height);
+    const context = canvas.getContext('2d');
+    context.drawImage(image, 0, 0);
+    image.close();
+    const rgba = context.getImageData(0, 0, canvas.width, canvas.height).data;
+    const rgb = new Uint8Array(canvas.width * canvas.height * 3);
+    for (let inputIndex = 0, outputIndex = 0; inputIndex < rgba.length; inputIndex += 4) {
+      rgb[outputIndex++] = rgba[inputIndex];
+      rgb[outputIndex++] = rgba[inputIndex + 1];
+      rgb[outputIndex++] = rgba[inputIndex + 2];
+    }
+    const pixels = module._malloc(rgb.length);
+    const out = module._malloc(1024 * 1024);
+    module.HEAPU8.set(rgb, pixels);
+    const runs = [];
+    for (let index = 0; index < 2; index++) {
+      const start = performance.now();
+      const count = module.ccall(
+        'cactus_describe',
+        'number',
+        ['number', 'number', 'number', 'string', 'string', 'string', 'number', 'number'],
+        [
+          pixels,
+          canvas.width,
+          canvas.height,
+          JSON.stringify({
+            sections: ['scene', 'objects'],
+            max_objects: 8,
+            max_tokens: event.data.maxTokens,
+          }),
+          'en',
+          '',
+          out,
+          1024 * 1024,
+        ],
+      );
+      if (count < 0) {
+        throw new Error(module.ccall('cactus_last_error', 'string', [], []));
+      }
+      runs.push({
+        ms: performance.now() - start,
+        count,
+        text: module.UTF8ToString(out),
+        heapBytes: module.HEAPU8.buffer.byteLength,
+      });
+    }
+    module._free(pixels);
+    module._free(out);
+    postMessage({ loadMs: loaded - begin, models: module._cactus_models(), runs });
+  } catch (error) {
+    postMessage({ error: String(error), stack: error.stack });
+  }
 };`;
 await page.route("**/*", async (route) => {
   const url = new URL(route.request().url());

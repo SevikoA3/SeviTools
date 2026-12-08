@@ -33,6 +33,34 @@ test("sidebar categories expose direct tool links and keep the current link mark
   );
 });
 
+test("expanded sidebar tool links touch their category header", async ({
+  page,
+}) => {
+  await page.goto("/#crop-image");
+  const sidebar = page.getByRole("navigation", { name: "Workspace" });
+  const panel = page.locator("#sidebar-images");
+  await expect(
+    sidebar.getByRole("link", { name: "Crop image", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Crop image", exact: true }),
+  ).toBeVisible();
+  await expect
+    .poll(() =>
+      panel.evaluate((element) => {
+        const header = element.parentElement?.querySelector(":scope > button");
+        const child = element.querySelector(".sidebar-tools a");
+        if (!header || !child) return Number.NaN;
+        return (
+          child.getBoundingClientRect().top -
+          header.getBoundingClientRect().bottom
+        );
+      }),
+    )
+    .toBe(0);
+  await page.screenshot({ path: "validation/sidebar-image-expanded-light.png" });
+});
+
 test("catalog category tabs navigate to their category hashes", async ({
   page,
 }) => {

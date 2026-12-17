@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { availableFormats } from "../src/media/export";
+import * as aacEncoder from "../src/media/aac-encoder";
 import { createProject, makeClip, type Asset } from "../src/core/project";
 import { sourceFormat, originalExport } from "../src/core/export-settings";
 const image: Asset = {
@@ -118,6 +119,31 @@ describe("source-preserving export", () => {
 });
 
 describe("MP4 audio encoding", () => {
+  it("still offers WebM when the AAC fallback fails to load", async () => {
+    vi.stubGlobal("VideoEncoder", {
+      isConfigSupported: async (config: VideoEncoderConfig) => ({
+        supported: true,
+        config,
+      }),
+    });
+    vi.stubGlobal("AudioEncoder", {
+      isConfigSupported: async (config: AudioEncoderConfig) => ({
+        supported: config.codec === "opus",
+        config,
+      }),
+    });
+    const ensureAac = vi
+      .spyOn(aacEncoder, "ensureAacEncoder")
+      .mockRejectedValueOnce(new Error("AAC encoder module unavailable"));
+    try {
+      const formats = await availableFormats(project(video), 4000000);
+      expect(formats.map(({ value }) => value)).toEqual(["webm"]);
+    } finally {
+      ensureAac.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("offers MP4 with audio when native AAC WebCodecs support is absent", async () => {
     vi.stubGlobal("VideoEncoder", {
       isConfigSupported: async (config: VideoEncoderConfig) => ({

@@ -105,6 +105,21 @@ it("still reports Worker errors and stops the failed Worker", async () => {
   expect(ExportWorker.current.terminated).toBe(true);
 });
 
+it("stops the Worker when posting the export request fails", async () => {
+  const postMessage = vi
+    .spyOn(ExportWorker.prototype, "postMessage")
+    .mockImplementationOnce(() => {
+      throw new DOMException("Could not clone the export request", "DataCloneError");
+    });
+  try {
+    const job = startExport(request, () => {});
+    await expect(job.promise).rejects.toMatchObject({ name: "DataCloneError" });
+    expect(ExportWorker.current.terminated).toBe(true);
+  } finally {
+    postMessage.mockRestore();
+  }
+});
+
 it("does not extend cancellation indefinitely when Cancel is repeated", async () => {
   const job = startExport(request, () => {});
   const outcome = job.promise.catch((error: DOMException) => error.name);

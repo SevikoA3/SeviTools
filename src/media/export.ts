@@ -29,16 +29,22 @@ export async function availableFormats(p: Project, bitrate: number) {
         ? [{ value: "ogg", label: "Ogg · Opus" }]
         : []),
     ];
+  const candidates = [
+    { value: "webm", label: "WebM · VP9 / Opus", video: "vp9", audio: "opus" },
+    { value: "mp4", label: "MP4 · H.264 / AAC", video: "avc", audio: "aac" },
+  ] as const;
   const results = [];
-  if (
-    (await canEncodeVideo("vp9", options)) &&
-    (!audio || (await canEncodeAudio("opus", audioOptions)))
-  )
-    results.push({ value: "webm", label: "WebM · VP9 / Opus" });
-  if (await canEncodeVideo("avc", options)) {
-    if (audio) await ensureAacEncoder();
-    if (!audio || (await canEncodeAudio("aac", audioOptions)))
-      results.push({ value: "mp4", label: "MP4 · H.264 / AAC" });
+  for (const candidate of candidates) {
+    try {
+      if (!(await canEncodeVideo(candidate.video, options))) continue;
+      if (audio) {
+        if (candidate.audio === "aac") await ensureAacEncoder();
+        if (!(await canEncodeAudio(candidate.audio, audioOptions))) continue;
+      }
+      results.push({ value: candidate.value, label: candidate.label });
+    } catch {
+      // Loading or checking one encoder can fail while another still works.
+    }
   }
   return results;
 }
@@ -89,10 +95,15 @@ export function startExport(
         ),
       );
     };
-    worker.postMessage({
-      ...request,
-      streamDownload: !!navigator.serviceWorker?.controller,
-    });
+    try {
+      worker.postMessage({
+        ...request,
+        streamDownload: !!navigator.serviceWorker?.controller,
+      });
+    } catch (error) {
+      stop();
+      reject(error);
+    }
   });
   return {
     promise,

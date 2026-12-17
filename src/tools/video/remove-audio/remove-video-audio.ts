@@ -12,11 +12,32 @@ import {
 } from "mediabunny";
 import { LIMITS } from "../../../media/limits";
 
-export async function removeVideoAudio(file: File, signal: AbortSignal) {
-  const input = new Input({
+function openVideoInput(file: File) {
+  return new Input({
     formats: [MP4, WEBM],
     source: new BlobSource(file),
   });
+}
+
+export async function videoHasAudio(file: File, signal: AbortSignal) {
+  const input = openVideoInput(file);
+  const abort = () => input.dispose();
+  signal.addEventListener("abort", abort, { once: true });
+  try {
+    signal.throwIfAborted();
+    if (!(await input.getPrimaryVideoTrack()))
+      throw new Error("Choose an MP4 or WebM with a video track.");
+    const tracks = await input.getAudioTracks();
+    signal.throwIfAborted();
+    return tracks.length > 0;
+  } finally {
+    signal.removeEventListener("abort", abort);
+    input.dispose();
+  }
+}
+
+export async function removeVideoAudio(file: File, signal: AbortSignal) {
+  const input = openVideoInput(file);
   const abort = () => input.dispose();
   signal.addEventListener("abort", abort, { once: true });
   let output: Output | undefined;

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ArrowLeft, Download, Upload } from "lucide-react";
 import { Button, RangeField, SelectField } from "../../../ui/primitives";
 import {
@@ -36,6 +36,8 @@ export default function BatchImageConverterPage({
     "Add images, choose one output format, then convert. Each image stays separate.",
   );
   const [error, setError] = useState(false);
+  const convertHint = useId();
+  const hasPending = entries.some((entry) => entry.state !== "Ready");
   const input = useRef<HTMLInputElement>(null);
   const serial = useRef(0);
   const stopped = useRef(false);
@@ -161,6 +163,28 @@ export default function BatchImageConverterPage({
       );
     }
   };
+  const queueControls = (
+    <section
+      className={`panel batch-drop-area file-drop-area${entries.length ? " batch-queue-toolbar" : ""}${drop.active ? " drag-active" : ""}`}
+      aria-label="Drop images to add to the queue"
+      aria-busy={busy}
+      {...drop.handlers}
+    >
+      <div>
+        {entries.length ? (
+          <>
+            <h2>Image queue</h2>
+            <p className="small muted-text">Drop more images here to add to the queue.</p>
+          </>
+        ) : (
+          <p>Drop images here to start</p>
+        )}
+      </div>
+      <Button disabled={busy} onClick={() => input.current?.click()}>
+        <Upload size={16} /> Add images
+      </Button>
+    </section>
+  );
   return (
     <div className="editor batch-image-converter">
       <header className="editor-title">
@@ -173,10 +197,6 @@ export default function BatchImageConverterPage({
             <h1>{title}</h1>
           </div>
         </div>
-        <Button disabled={busy} onClick={() => input.current?.click()}>
-          <Upload size={16} />
-          Add images
-        </Button>
         <input
           ref={input}
           type="file"
@@ -190,19 +210,7 @@ export default function BatchImageConverterPage({
           }}
         />
       </header>
-      <section
-        className={`panel batch-drop-area file-drop-area ${drop.active ? "drag-active" : ""}`}
-        aria-label="Drop images to add to the queue"
-        aria-busy={busy}
-        {...drop.handlers}
-      >
-        <Upload size={24} aria-hidden="true" />
-        <p>Drop images here to add them to the queue.</p>
-        <p className="small muted-text">
-          Or choose Add images. Existing files and ready results are kept. Drops
-          are disabled while converting.
-        </p>
-      </section>
+      {entries.length === 0 && queueControls}
       <section
         className="panel batch-settings"
         aria-label="Batch conversion settings"
@@ -244,10 +252,16 @@ export default function BatchImageConverterPage({
           uploaded or saved automatically. Download each ready file before
           leaving this page.
         </p>
+        {!busy && !hasPending && (
+          <p className="small muted-text" id={convertHint}>
+            {entries.length ? "All files are ready to download below." : "Add images to start converting."}
+          </p>
+        )}
         <div className="compression-actions">
           <Button
             variant="primary"
-            disabled={busy || !entries.some((entry) => entry.state !== "Ready")}
+            disabled={busy || !hasPending}
+            aria-describedby={!busy && !hasPending ? convertHint : undefined}
             onClick={() => void convert()}
           >
             Convert pending files
@@ -264,7 +278,8 @@ export default function BatchImageConverterPage({
           )}
         </div>
       </section>
-      {entries.length ? (
+      {entries.length > 0 && queueControls}
+      {entries.length > 0 && (
         <ul className="batch-results" aria-label="Conversion files">
           {entries.map((entry) => (
             <li key={entry.id} className="panel batch-result">
@@ -307,8 +322,6 @@ export default function BatchImageConverterPage({
             </li>
           ))}
         </ul>
-      ) : (
-        <p className="muted-text">No files queued. Add images to begin.</p>
       )}
       <div className={`editor-status ${error ? "error" : ""}`} role="status">
         <span>{error ? "!" : "i"}</span>

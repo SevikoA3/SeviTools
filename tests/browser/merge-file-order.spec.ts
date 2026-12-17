@@ -97,7 +97,10 @@ test("merge video previews any source and exports in the dragged order", async (
   await page.mouse.up();
   await expect(rows.first().getByRole("button", { name: "Preview blue.mp4" })).toHaveAttribute("aria-pressed", "true");
 
-  await input.setInputFiles([red, blue]);
+  const picker = page.waitForEvent("filechooser");
+  await page.getByRole("region", { name: "Videos to merge" })
+    .getByRole("button", { name: "Replace files" }).click();
+  await (await picker).setFiles([red, blue]);
   await expect(rows.first().getByRole("button", { name: "Preview red.mp4" })).toHaveAttribute("aria-pressed", "true");
 });
 
@@ -172,5 +175,13 @@ test.describe("touch audio reordering", () => {
     await expect(page.getByLabel("Clip 2 start (s)")).toHaveValue("0.3");
     await expect(page.getByLabel("Clip 2 volume (%)")).toHaveValue("50");
     await expect(page.getByRole("button", { name: "Download WAV" })).toHaveCount(0);
+
+    const picker = page.waitForEvent("filechooser");
+    await page.getByRole("group", { name: "Clip timing and volume" })
+      .getByRole("button", { name: "Replace files" }).tap();
+    await (await picker).setFiles([high, low]);
+    await expect(rows.first().getByRole("button", { name: "Preview high.wav" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByLabel("Clip 1 start (s)")).toHaveValue("0");
+    await expect(page.getByLabel("Clip 1 volume (%)")).toHaveValue("100");
   });
 });

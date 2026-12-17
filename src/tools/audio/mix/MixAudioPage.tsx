@@ -85,6 +85,7 @@ function MixSettings({
         }))}
         selectedIndex={previewIndex}
         disabled={tool.busy}
+        onReplace={() => tool.input.current?.click()}
         onSelect={(index) => setPreviewId(entries[index].source.asset.id)}
         onMove={(from, to) => {
           setEntries((current) => moveMergeFile(current, from, to));
@@ -169,6 +170,7 @@ export default function MixAudioPage({
       onBack={onBack}
       fileLabel="Choose local audio files"
       multiple
+      replaceInContent
     >
       {tool.source && (
         <MixSettings

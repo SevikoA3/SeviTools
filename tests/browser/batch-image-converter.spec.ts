@@ -79,6 +79,13 @@ test("batch conversion processes separate files and continues after a corrupt im
     .getByRole("button", { name: "Convert pending files", exact: true })
     .click();
   await expect(page.locator(".editor-status")).toContainText("2 ready");
+  const queue = page.getByRole("region", { name: "Drop images to add to the queue" });
+  await expect(queue.getByRole("heading", { name: "Image queue" })).toBeVisible();
+  const picker = page.waitForEvent("filechooser");
+  await queue.getByRole("button", { name: "Add images", exact: true }).click();
+  await (await picker).setFiles(image("extra.png", 18, 9));
+  await expect(page.getByRole("listitem").filter({ hasText: "extra.png" })).toContainText("Pending");
+  await expect(first).toContainText("Ready");
 });
 
 test("batch page is discoverable through the catalog and uses no editor timeline", async ({
@@ -91,6 +98,9 @@ test("batch page is discoverable through the catalog and uses no editor timeline
   await expect(
     page.getByRole("button", { name: "Convert pending files", exact: true }),
   ).toBeDisabled();
+  await expect(
+    page.getByRole("button", { name: "Convert pending files", exact: true }),
+  ).toHaveAccessibleDescription("Add images to start converting.");
   await expect(page.locator(".timeline")).toHaveCount(0);
 });
 

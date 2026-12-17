@@ -71,8 +71,8 @@ test("remove video audio keeps WebM as WebM after rejecting an unreadable upload
     mimeType: "video/webm",
     buffer: Buffer.from("broken"),
   });
-  await remove.click();
   await expect(page.locator(".editor-status.error")).toBeVisible();
+  await expect(remove).toHaveCount(0);
   await picker.setInputFiles({
     name: "source.webm",
     mimeType: "video/webm",
@@ -103,4 +103,20 @@ test("remove video audio keeps WebM as WebM after rejecting an unreadable upload
   );
   expect(streams.streams).toEqual([{ codec_name: "vp9", codec_type: "video" }]);
   expect(pictureHashes(path)).toHaveLength(30);
+});
+
+test("a video without an audio track can be saved as a video-only copy", async ({ page }, testInfo) => {
+  const silent = testInfo.outputPath("silent.mp4");
+  execFileSync("ffmpeg", [
+    "-v", "error", "-i", input, "-t", "1", "-map", "0:v:0", "-c:v", "copy", silent,
+  ]);
+  await page.goto("/#remove-video-audio");
+  await page.getByLabel("Choose local video").setInputFiles(silent);
+  const copy = page.getByRole("button", { name: "Copy video without audio" });
+  await expect(copy).toHaveAccessibleDescription("This video already has no audio track.");
+  await copy.click();
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download video without audio" }).click();
+  const result = (await (await download).path())!;
+  expect(pictureHashes(result)).toEqual(pictureHashes(silent));
 });

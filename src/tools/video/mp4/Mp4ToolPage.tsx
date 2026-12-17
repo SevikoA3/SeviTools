@@ -6,6 +6,7 @@ import {
   Scissors,
   Upload,
 } from "lucide-react";
+import { useEffect, useId, useState } from "react";
 import { download } from "../../../media/download";
 import { Button, NumberField, SelectField } from "../../../ui/primitives";
 import type { ToolPageProps } from "../../ToolPageProps";
@@ -24,6 +25,7 @@ export default function Mp4ToolPage({
   trimOnly = false,
 }: ToolPageProps & { track: "video" | "audio"; trimOnly?: boolean }) {
   const conversion = useMp4Conversion(track, onDirtyChange);
+  const unavailableHint = useId();
   const [range, setRange] = useState<{
     file: File;
     start: number;
@@ -68,6 +70,12 @@ export default function Mp4ToolPage({
     : video
       ? "converted video"
       : "extracted audio";
+  const unavailableFormat = Boolean(probe && !options.length);
+  const blockingMessage = unavailableFormat
+    ? status
+    : probe && trimOnly && bounds.end <= bounds.start
+      ? "End time must be later than the start time."
+      : undefined;
   const Icon = video ? FileVideo : FileAudio;
   return (
     <div className="editor file-tool media-converter">
@@ -78,9 +86,11 @@ export default function Mp4ToolPage({
           </Button>
           <h1>{title}</h1>
         </div>
-        <Button disabled={busy} onClick={() => input.current?.click()}>
-          <Upload size={16} /> {trimOnly ? "Choose video" : "Choose MP4"}
-        </Button>
+        {!probe && (
+          <Button disabled={busy} onClick={() => input.current?.click()}>
+            <Upload size={16} /> {trimOnly ? "Choose video" : "Choose MP4"}
+          </Button>
+        )}
         <input
           ref={input}
           type="file"
@@ -116,9 +126,13 @@ export default function Mp4ToolPage({
             </p>
           </section>
         )}
-        {probe && options.length > 0 && (
+        {probe && (
           <fieldset className="panel file-tool-settings" disabled={busy}>
             <legend>{video ? "Video output" : "Audio output"}</legend>
+            <div className="converter-source">
+              <strong>{file?.name}</strong>
+              <Button onClick={() => input.current?.click()}>Replace video</Button>
+            </div>
             {trimOnly && preview && (
               <>
                 <video
@@ -153,17 +167,29 @@ export default function Mp4ToolPage({
               {video &&
                 ` · ${probe.width} × ${probe.height} px · ${probe.hasAudio ? "includes audio" : "no audio track"}`}
             </p>
-            <SelectField
-              label={video ? "Video output format" : "Audio output format"}
-              value={formatId}
-              onChange={conversion.selectFormat}
-              options={options.map(({ id, label }) => ({ value: id, label }))}
-              hint="Formats are checked against this file and your browser."
-            />
+            {!unavailableFormat && (
+              <SelectField
+                label={video ? "Video output format" : "Audio output format"}
+                value={formatId}
+                onChange={conversion.selectFormat}
+                options={options.map(({ id, label }) => ({ value: id, label }))}
+                hint="Formats are checked against this file and your browser."
+              />
+            )}
+            {blockingMessage && (
+              <p
+                id={unavailableHint}
+                className="small muted-text"
+                role={unavailableFormat ? "status" : undefined}
+              >
+                {blockingMessage}
+              </p>
+            )}
             <div className="compression-actions">
               <Button
                 variant="primary"
-                disabled={trimOnly && bounds.end <= bounds.start}
+                disabled={Boolean(blockingMessage)}
+                aria-describedby={blockingMessage ? unavailableHint : undefined}
                 onClick={() =>
                   void conversion.run(
                     trimOnly
@@ -206,17 +232,21 @@ export default function Mp4ToolPage({
             aria-label="Conversion progress"
           />
         )}
-        <p className="small muted-text">
-          {video
-            ? "Video is re-encoded at 30 fps. "
-            : "Extracts the primary audio track. "}
-          Audio output is 48 kHz stereo. Encoded output is capped at 48 MiB.
-        </p>
-        <div className={`editor-status ${error ? "error" : ""}`} role="status">
-          <span aria-hidden="true">{error ? "!" : "i"}</span>
-          {status}
-          {busy ? ` ${Math.round(progress * 100)}%` : ""}
-        </div>
+        {!unavailableFormat && (
+          <p className="small muted-text">
+            {video
+              ? "Video is re-encoded at 30 fps. "
+              : "Extracts the primary audio track. "}
+            Audio output is 48 kHz stereo. Encoded output is capped at 48 MiB.
+          </p>
+        )}
+        {!blockingMessage && (
+          <div className={`editor-status ${error ? "error" : ""}`} role="status">
+            <span aria-hidden="true">{error ? "!" : "i"}</span>
+            {status}
+            {busy ? ` ${Math.round(progress * 100)}%` : ""}
+          </div>
+        )}
         {busy && (
           <div className="compression-actions">
             <Button variant="danger" onClick={conversion.cancel}>
@@ -228,4 +258,3 @@ export default function Mp4ToolPage({
     </div>
   );
 }
-import { useEffect, useState } from "react";

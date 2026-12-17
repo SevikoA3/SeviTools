@@ -58,9 +58,16 @@ test("trim, remove and split export the requested sample ranges", async ({
   ] as const) {
     await page.goto(`/#${route}`);
     await page.getByLabel("Choose local audio").setInputFiles(input);
+    const action = page.getByRole("button", { name: title, exact: true });
+    if (route === "remove-audio-section") {
+      await expect(action).toBeDisabled();
+      await expect(action).toHaveAccessibleDescription(
+        "Select a shorter range so some audio remains.",
+      );
+    }
     await setNumber(page, "Start time (s)", "0.25");
     await setNumber(page, "End time (s)", "1");
-    await page.getByRole("button", { name: title, exact: true }).click();
+    await action.click();
     const pcm = await samples(page);
     expect(pcm.length).toBe(length * 48000);
     expect(peak(pcm, 0, length)).toBeGreaterThan(0.1);

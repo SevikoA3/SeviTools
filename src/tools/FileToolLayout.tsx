@@ -18,12 +18,14 @@ export function FileToolLayout({
   children,
   fileLabel = "Choose local file",
   multiple = false,
+  replaceInContent = false,
 }: {
   title: string;
   accept: string;
   hint: string;
   fileLabel?: string;
   multiple?: boolean;
+  replaceInContent?: boolean;
   tool: FileControls;
   onBack: () => void;
   children?: ReactNode;
@@ -37,12 +39,11 @@ export function FileToolLayout({
           </Button>
           <h1>{title}</h1>
         </div>
-        <Button
-          onClick={() => tool.input.current?.click()}
-          disabled={tool.busy}
-        >
-          {multiple ? "Choose files" : "Choose file"}
-        </Button>
+        {(!tool.source || !replaceInContent) && (
+          <Button onClick={() => tool.input.current?.click()} disabled={tool.busy}>
+            {multiple ? "Choose files" : "Choose file"}
+          </Button>
+        )}
         <input
           ref={tool.input}
           type="file"

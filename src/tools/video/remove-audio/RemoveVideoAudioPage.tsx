@@ -1,22 +1,25 @@
+import { useId } from "react";
 import { download } from "../../../media/download";
 import { Button } from "../../../ui/primitives";
 import { FileToolLayout } from "../../FileToolLayout";
 import type { ToolPageProps } from "../../ToolPageProps";
 import { useFileTool } from "../../useFileTool";
 import { usePreviewUrl } from "../../usePreviewUrl";
-import { removeVideoAudio } from "./remove-video-audio";
+import { removeVideoAudio, videoHasAudio } from "./remove-video-audio";
 
 export default function RemoveVideoAudioPage({
   title,
   onBack,
   onDirtyChange,
 }: ToolPageProps) {
-  const tool = useFileTool<
-    undefined,
-    Awaited<ReturnType<typeof removeVideoAudio>>
-  >(async () => undefined, onDirtyChange);
+  const tool = useFileTool<boolean, Awaited<ReturnType<typeof removeVideoAudio>>>(
+    videoHasAudio,
+    onDirtyChange,
+  );
   const preview = usePreviewUrl(tool.result?.blob ?? tool.source?.file);
   const result = tool.result;
+  const noAudio = tool.source?.data === false;
+  const audioHint = useId();
   return (
     <FileToolLayout
       title={title}
@@ -38,6 +41,11 @@ export default function RemoveVideoAudioPage({
               result ? "Preview video without audio" : "Preview source video"
             }
           />
+          {!result && noAudio && (
+            <p className="small muted-text" id={audioHint}>
+              This video already has no audio track.
+            </p>
+          )}
           <div className="compression-actions">
             {result ? (
               <Button
@@ -49,13 +57,14 @@ export default function RemoveVideoAudioPage({
             ) : (
               <Button
                 variant="primary"
+                aria-describedby={noAudio ? audioHint : undefined}
                 onClick={() =>
                   tool.process((file, _, signal) =>
                     removeVideoAudio(file, signal),
                   )
                 }
               >
-                Remove audio
+                {noAudio ? "Copy video without audio" : "Remove audio"}
               </Button>
             )}
           </div>

@@ -23,6 +23,7 @@ export function MergeFileList({
   disabled,
   onSelect,
   onMove,
+  onReplace,
   renderDetails,
 }: {
   files: { id: string | number; name: string; duration?: number }[];
@@ -30,6 +31,7 @@ export function MergeFileList({
   disabled: boolean;
   onSelect: (index: number) => void;
   onMove: (from: number, to: number) => void;
+  onReplace: () => void;
   renderDetails?: (index: number) => ReactNode;
 }) {
   const list = useRef<HTMLOListElement>(null);
@@ -123,9 +125,12 @@ export function MergeFileList({
 
   return (
     <>
-      <p className="small muted-text merge-file-hint">
-        Select a file to preview. Drag the handle or use the arrows to reorder.
-      </p>
+      <div className="merge-file-actions">
+        <p className="small muted-text merge-file-hint">
+          Select a file to preview. Drag the handle or use the arrows to reorder.
+        </p>
+        <Button disabled={disabled} onClick={onReplace}>Replace files</Button>
+      </div>
       <ol className="merge-file-list" ref={list}>
         {files.map((file, index) => (
           <li key={file.id} data-drop-edge={drop?.index === index ? drop.edge : undefined}>

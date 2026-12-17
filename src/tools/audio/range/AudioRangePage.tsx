@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { applyAudioRange } from "../../../core/audio-range";
 import { createProject } from "../../../core/project";
 import AudioWaveform, { type AudioSelection } from "../../../ui/AudioWaveform";
@@ -20,6 +20,8 @@ function RangeSettings({
   });
   const minimum = Math.min(0.01, seconds);
   const clip = audioClip(source);
+  const removingEntireFile = remove && range.start === 0 && range.end === seconds;
+  const rangeHint = useId();
   function update(selection: AudioSelection) {
     setRange(selection);
     clearResult();
@@ -51,9 +53,15 @@ function RangeSettings({
           onChange={(end) => update({ ...range, end })}
         />
       </div>
+      {removingEntireFile && (
+        <p className="small muted-text" id={rangeHint}>
+          Select a shorter range so some audio remains.
+        </p>
+      )}
       <Button
         variant="primary"
-        disabled={remove && range.start === 0 && range.end === seconds}
+        disabled={removingEntireFile}
+        aria-describedby={removingEntireFile ? rangeHint : undefined}
         onClick={() =>
           run(async (signal) => {
             const project = { ...createProject("audio"), clips: [clip] };

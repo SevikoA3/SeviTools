@@ -158,6 +158,7 @@ export default function VideoToolPage({
       hint={hints[mode]}
       fileLabel={multiple ? "Choose local video files" : "Choose local video"}
       multiple={multiple}
+      replaceInContent={multiple}
       tool={tool}
       onBack={onBack}
     >
@@ -217,6 +218,7 @@ export default function VideoToolPage({
                   }))}
                   selectedIndex={order.indexOf(preview)}
                   disabled={tool.busy}
+                  onReplace={() => tool.input.current?.click()}
                   onSelect={(index) =>
                     setMerge({ source: source.data, order, preview: order[index] })
                   }

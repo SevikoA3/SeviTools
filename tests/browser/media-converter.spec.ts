@@ -62,9 +62,15 @@ test("converts a local MP4 to an available video format and hands it to video tr
     page.getByRole("heading", { name: "Trim video", exact: true }),
   ).toBeVisible();
   const sourceOut = page.getByLabel("End time (s)", { exact: true });
+  const trim = page.getByRole("button", { name: "Trim video", exact: true });
+  await sourceOut.fill("0");
+  await sourceOut.blur();
+  await expect(trim).toBeDisabled();
+  await expect(trim).toHaveAccessibleDescription("End time must be later than the start time.");
+  await expect(page.getByText("Choose an output format.", { exact: true })).toHaveCount(0);
   await sourceOut.fill("2");
   await sourceOut.blur();
-  await page.getByRole("button", { name: "Trim video", exact: true }).click();
+  await trim.click();
   const trimmed = page.waitForEvent("download");
   await page
     .getByRole("button", { name: "Download trimmed video", exact: true })
@@ -159,6 +165,28 @@ test("extracts audio from local MP4 and opens the standalone audio trimmer", asy
     ),
   );
   expect(duration).toBeCloseTo(2, 2);
+});
+
+test("audio extraction explains a silent source and offers replacement beside it", async ({ page }, testInfo) => {
+  const silent = testInfo.outputPath("Silent source.mp4");
+  execFileSync("ffmpeg", [
+    "-v", "error", "-i", path.join(fixtures, "video.mp4"), "-t", "1",
+    "-map", "0:v:0", "-c:v", "copy", silent,
+  ]);
+  await page.goto("/#extract-audio");
+  await page.getByLabel("Choose MP4 video").setInputFiles(silent);
+  const source = page.getByRole("group", { name: "Audio output" });
+  const extract = source.getByRole("button", { name: "Extract audio", exact: true });
+  await expect(source.getByText("Silent source.mp4", { exact: true })).toBeVisible();
+  await expect(extract).toBeDisabled();
+  await expect(extract).toHaveAccessibleDescription("This video has no audio track.");
+  await expect(source.getByLabel("Audio output format")).toHaveCount(0);
+
+  const picker = page.waitForEvent("filechooser");
+  await source.getByRole("button", { name: "Replace video" }).click();
+  await (await picker).setFiles(path.join(fixtures, "video.mp4"));
+  await expect(source.getByLabel("Audio output format")).toBeEnabled();
+  await expect(extract).toBeEnabled();
 });
 
 test("rejects non-video input with a clear recoverable error", async ({

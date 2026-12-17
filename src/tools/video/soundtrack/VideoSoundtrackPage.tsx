@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useId, useRef } from "react";
 import { ArrowLeft, CircleAlert, Pause, Play, Volume2, VolumeX } from "lucide-react";
 import { Button, SelectField } from "../../../ui/primitives";
 import { useFileDrop } from "../../../ui/useFileDrop";
@@ -38,6 +38,8 @@ export default function VideoSoundtrackPage({
   const videoInput = useRef<HTMLInputElement>(null);
   const audioInput = useRef<HTMLInputElement>(null);
   const audioPicker = useRef<HTMLButtonElement>(null);
+  const audioStatusId = useId();
+  const hasOriginalAudio = Boolean(video?.loaded.asset.hasAudio);
   const drop = useFileDrop(([file]) => choose(file, "video"), busy);
 
   return (
@@ -49,13 +51,15 @@ export default function VideoSoundtrackPage({
           </Button>
           <h1>{title}</h1>
         </div>
-        <Button
-          variant={video ? "secondary" : "primary"}
-          onClick={() => videoInput.current?.click()}
-          disabled={busy}
-        >
-          {video ? "Replace video" : "Choose video"}
-        </Button>
+        {!video && (
+          <Button
+            variant="primary"
+            onClick={() => videoInput.current?.click()}
+            disabled={busy}
+          >
+            Choose video
+          </Button>
+        )}
         <input
           ref={videoInput}
           type="file"
@@ -74,6 +78,59 @@ export default function VideoSoundtrackPage({
             <canvas ref={canvas} aria-label="Video preview" role="img" />
           </div>
           <section className="panel soundtrack-timeline" aria-label="Timeline">
+            <div className="soundtrack-source-controls">
+              <div className="soundtrack-actions" role="group" aria-label="Media files">
+                <Button disabled={busy} onClick={() => videoInput.current?.click()}>
+                  Replace video
+                </Button>
+                <Button
+                  ref={audioPicker}
+                  disabled={busy}
+                  onClick={() => audioInput.current?.click()}
+                >
+                  {audio ? "Replace audio" : "Add audio"}
+                </Button>
+                <input
+                  ref={audioInput}
+                  type="file"
+                  aria-label="Choose local audio"
+                  accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,.opus"
+                  hidden
+                  onChange={(event) => {
+                    choose(event.currentTarget.files?.[0], "audio");
+                    event.currentTarget.value = "";
+                  }}
+                />
+                {audio && (
+                  <Button
+                    variant="ghost"
+                    disabled={busy}
+                    onClick={() => {
+                      removeAudio();
+                      audioPicker.current?.focus();
+                    }}
+                  >
+                    Remove audio
+                  </Button>
+                )}
+              </div>
+              <div className="soundtrack-actions" role="group" aria-label="Original video audio">
+                <Button
+                  aria-pressed={hasOriginalAudio && muted}
+                  aria-describedby={audioStatusId}
+                  disabled={busy || !hasOriginalAudio}
+                  onClick={toggleMute}
+                >
+                  {muted || !hasOriginalAudio ? <VolumeX size={16} /> : <Volume2 size={16} />}
+                  Mute original audio
+                </Button>
+                <span id={audioStatusId} className="small muted-text">
+                  {hasOriginalAudio
+                    ? (muted ? "Sound muted" : "Sound on")
+                    : "This video has no audio track."}
+                </span>
+              </div>
+            </div>
             <div className="soundtrack-actions">
               <Button
                 className="icon-button"
@@ -86,14 +143,6 @@ export default function VideoSoundtrackPage({
               <span className="mono" aria-hidden="true">
                 {elapsed.toFixed(2)} / {seconds.toFixed(2)} s
               </span>
-              {video.loaded.asset.hasAudio ? (
-                <Button aria-pressed={muted} disabled={busy} onClick={toggleMute}>
-                  {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
-                  Mute original audio
-                </Button>
-              ) : (
-                <span className="small muted-text">No original audio</span>
-              )}
             </div>
             <SoundtrackTimeline
               videoName={video.loaded.asset.name}
@@ -103,38 +152,6 @@ export default function VideoSoundtrackPage({
               disabled={busy}
               onSeek={seek}
             />
-            <div className="soundtrack-actions">
-              <Button
-                ref={audioPicker}
-                disabled={busy}
-                onClick={() => audioInput.current?.click()}
-              >
-                {audio ? "Replace audio" : "Add audio"}
-              </Button>
-              <input
-                ref={audioInput}
-                type="file"
-                aria-label="Choose local audio"
-                accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,.opus"
-                hidden
-                onChange={(event) => {
-                  choose(event.currentTarget.files?.[0], "audio");
-                  event.currentTarget.value = "";
-                }}
-              />
-              {audio && (
-                <Button
-                  variant="ghost"
-                  disabled={busy}
-                  onClick={() => {
-                    removeAudio();
-                    audioPicker.current?.focus();
-                  }}
-                >
-                  Remove audio
-                </Button>
-              )}
-            </div>
             {audio && audio.out - audio.in > seconds && (
               <span className="small muted-text">Added audio ends with the video.</span>
             )}

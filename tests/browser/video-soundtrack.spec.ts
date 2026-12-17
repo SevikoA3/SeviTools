@@ -64,9 +64,14 @@ test("the Video tool mixes one added track, mutes the original, and keeps the pi
   await page.getByLabel("Choose local audio").setInputFiles(tone(3));
   await expect(page.getByText("Added audio ends with the video.")).toBeVisible();
   const timeline = page.getByRole("region", { name: "Timeline", exact: true });
+  const media = timeline.getByRole("group", { name: "Media files" });
+  await media.getByRole("button", { name: "Replace video" }).focus();
+  await page.keyboard.press("Tab");
+  await expect(media.getByRole("button", { name: "Replace audio" })).toBeFocused();
   const slider = timeline.getByRole("slider", { name: "Timeline playhead" });
   const mute = timeline.getByRole("button", { name: "Mute original audio" });
   await expect(mute).toHaveAttribute("aria-pressed", "false");
+  await expect(mute).toHaveAccessibleDescription("Sound on");
   await slider.press("End");
   await expect(slider).toHaveAttribute("aria-valuetext", "2.00 of 2.00 seconds");
   await slider.press("Home");
@@ -86,6 +91,7 @@ test("the Video tool mixes one added track, mutes the original, and keeps the pi
   const mixed = await exportFile(page, testInfo.outputPath("mixed.webm"));
   await mute.press("Space");
   await expect(mute).toHaveAttribute("aria-pressed", "true");
+  await expect(mute).toHaveAccessibleDescription("Sound muted");
   await format.selectOption("mp4");
   const replaced = await exportFile(page, testInfo.outputPath("replacement.mp4"));
   await page.getByLabel("Choose local audio").setInputFiles(tone(1));
@@ -114,6 +120,45 @@ test("the Video tool mixes one added track, mutes the original, and keeps the pi
 
 test.describe("touch timeline", () => {
   test.use({ viewport: { width: 320, height: 760 }, hasTouch: true, reducedMotion: "reduce" });
+
+  test("keeps replace controls adjacent and explains mute for a video without an audio track", async ({ page }, testInfo) => {
+    const silent = testInfo.outputPath("silent.mp4");
+    execFileSync("ffmpeg", [
+      "-v", "error", "-i", "tests/fixtures/video.mp4", "-t", "1",
+      "-map", "0:v:0", "-c:v", "copy", silent,
+    ]);
+    await page.goto("/#add-audio-to-video");
+    await page.getByRole("button", { name: "Dark mode" }).tap();
+    await page.getByLabel("Choose local video").setInputFiles(silent);
+    const mute = page.getByRole("button", { name: "Mute original audio" });
+    await expect(mute).toBeVisible();
+    await expect(mute).toBeDisabled();
+    await expect(mute).toHaveAccessibleDescription("This video has no audio track.");
+    await page.getByLabel("Choose local audio").setInputFiles(tone(1));
+    const media = page.getByRole("group", { name: "Media files" });
+    const replaceVideo = media.getByRole("button", { name: "Replace video" });
+    const replaceAudio = media.getByRole("button", { name: "Replace audio" });
+    await expect(replaceAudio).toBeEnabled();
+    const videoBox = (await replaceVideo.boundingBox())!;
+    const audioBox = (await replaceAudio.boundingBox())!;
+    expect(Math.abs(videoBox.y - audioBox.y)).toBeLessThanOrEqual(1);
+    expect(videoBox.height).toBeGreaterThanOrEqual(44);
+    expect(audioBox.height).toBeGreaterThanOrEqual(44);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await expect(page.getByRole("button", { name: "Export video" })).toBeEnabled();
+    await page.screenshot({ path: "validation/video-soundtrack-silent-mobile-dark.png", fullPage: true });
+
+    const picker = page.waitForEvent("filechooser");
+    await replaceVideo.tap();
+    await (await picker).setFiles("tests/fixtures/video.mp4");
+    await expect(mute).toBeEnabled();
+    await expect(mute).toHaveAccessibleDescription("Sound on");
+    await mute.tap();
+    await expect(mute).toHaveAccessibleDescription("Sound muted");
+    await mute.tap();
+    await expect(mute).toHaveAccessibleDescription("Sound on");
+    await expect(replaceAudio).toBeEnabled();
+  });
 
   test("an invalid replacement keeps the short added audio and it can be removed", async ({ page }) => {
     await page.goto("/#add-audio-to-video");

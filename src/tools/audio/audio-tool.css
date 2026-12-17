@@ -20,7 +20,3 @@
   align-items: flex-end;
   padding-block: 12px;
 }
-.audio-mix-row > strong {
-  flex-basis: 100%;
-  overflow-wrap: anywhere;
-}

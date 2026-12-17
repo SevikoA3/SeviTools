@@ -27,16 +27,9 @@
   font-size: 12px;
 }
 .video-tool-metadata dd,
-.video-tool-file-list li,
 .video-tool-results h3 {
   margin: 4px 0 0;
   overflow-wrap: anywhere;
-}
-.video-tool-file-list ol {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding-inline-start: 1.5rem;
 }
 .video-tool-options .field-grid {
   display: grid;

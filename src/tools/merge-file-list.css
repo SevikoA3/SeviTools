@@ -1,0 +1,96 @@
+.merge-file-hint {
+  margin: 0;
+}
+.merge-file-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-inline-start: var(--space-6);
+}
+.merge-file-list > li {
+  position: relative;
+  min-width: 0;
+}
+.merge-file-list > li::marker {
+  font: 13px var(--font-mono);
+  color: var(--muted-foreground);
+}
+.merge-file-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px 44px;
+  align-items: center;
+  gap: var(--space-1);
+}
+.merge-file-handle {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  color: var(--muted-foreground);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.merge-file-handle:active {
+  cursor: grabbing;
+}
+.merge-file-handle[data-disabled] {
+  cursor: default;
+  touch-action: auto;
+  opacity: 0.5;
+}
+.merge-file-preview.btn {
+  min-width: 0;
+  justify-content: flex-start;
+  padding: var(--space-1) var(--space-2);
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.merge-file-preview svg {
+  flex-shrink: 0;
+}
+.merge-file-preview small {
+  display: block;
+  font-size: 11px;
+}
+.merge-file-preview[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+.merge-file-row .btn[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: default;
+}
+@media (max-width: 480px) {
+  .merge-file-row {
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+  }
+  .merge-file-handle,
+  .merge-file-row .merge-file-preview {
+    grid-row: 1 / span 2;
+  }
+  .merge-file-handle {
+    grid-column: 1;
+  }
+  .merge-file-row .merge-file-preview {
+    grid-column: 2;
+  }
+  .merge-file-row .icon-button {
+    grid-column: 3;
+  }
+}
+.merge-file-list > li[data-drop-edge]::after {
+  position: absolute;
+  inset-inline: 0;
+  height: 2px;
+  background: var(--ring);
+  content: "";
+  pointer-events: none;
+}
+.merge-file-list > li[data-drop-edge="before"]::after {
+  inset-block-start: -5px;
+}
+.merge-file-list > li[data-drop-edge="after"]::after {
+  inset-block-end: -5px;
+}

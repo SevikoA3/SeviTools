@@ -2,8 +2,10 @@ import { useState } from "react";
 import { LIMITS } from "../../../media/limits";
 import { Button, NumberField } from "../../../ui/primitives";
 import { FileToolLayout } from "../../FileToolLayout";
+import { MergeFileList, moveMergeFile } from "../../MergeFileList";
 import type { ToolPageProps } from "../../ToolPageProps";
 import { useFileTool } from "../../useFileTool";
+import { usePreviewUrl } from "../../usePreviewUrl";
 import { AudioOutputs } from "../AudioOutputs";
 import {
   audioClip,
@@ -36,60 +38,100 @@ function MixSettings({
   sources: AudioSource[];
   tool: ReturnType<typeof useFileTool<AudioSource[], AudioOutput[]>>;
 }) {
-  const [clips, setClips] = useState(() => {
-    let next = 0;
-    return sources.map((source) => {
-      const clip = audioClip(source);
-      clip.start = Math.min(next, LIMITS.seconds - clip.out);
-      next += clip.out;
-      return clip;
-    });
+  const [entries, setEntries] = useState<{
+    source: AudioSource;
+    clip: ReturnType<typeof audioClip>;
+    customStart?: number;
+  }[]>(() => sources.map((source) => ({ source, clip: audioClip(source) })));
+  const [previewId, setPreviewId] = useState(sources[0].asset.id);
+  const previewIndex = entries.findIndex(({ source }) => source.asset.id === previewId);
+  const previewUrl = usePreviewUrl(entries[previewIndex]?.source.asset.file);
+  let nextStart = 0;
+  const clips = entries.map(({ clip, customStart }) => {
+    const start = customStart ?? Math.min(nextStart, LIMITS.seconds - clip.out);
+    nextStart += clip.out;
+    return { ...clip, start };
   });
-  const overLimit =
-    sources.reduce((seconds, source) => seconds + source.asset.duration, 0) >
-    LIMITS.seconds;
+  const overLimit = nextStart > LIMITS.seconds;
   return (
     <fieldset className="panel file-tool-settings" disabled={tool.busy}>
       <legend>Clip timing and volume</legend>
+      {previewUrl && (
+        <audio
+          key={previewUrl}
+          className="audio-tool-preview"
+          src={previewUrl}
+          controls
+          preload="metadata"
+          aria-label="Source audio preview"
+        />
+      )}
       {overLimit && (
         <p className="small muted-text">
           Total source length exceeds 180 s. Later clips overlap to fit the
           output limit.
         </p>
       )}
-      {clips.map((clip, index) => {
-        const update = (settings: { start?: number; gain?: number }) => {
-          setClips((previous) =>
-            previous.map((item) =>
-              item.id === clip.id ? { ...item, ...settings } : item,
-            ),
-          );
+      {entries.some(({ customStart }) => customStart !== undefined) && (
+        <p className="small muted-text merge-file-hint">
+          Clips with an edited start time keep that time when reordered.
+        </p>
+      )}
+      <MergeFileList
+        files={entries.map(({ source, clip }) => ({
+          id: source.asset.id,
+          name: source.asset.name,
+          duration: clip.out,
+        }))}
+        selectedIndex={previewIndex}
+        disabled={tool.busy}
+        onSelect={(index) => setPreviewId(entries[index].source.asset.id)}
+        onMove={(from, to) => {
+          setEntries((current) => moveMergeFile(current, from, to));
           tool.clearResult();
-        };
-        return (
-          <div className="audio-mix-row" key={clip.id}>
-            <strong>
-              {sources[index].asset.name} · {clip.out.toFixed(2)} s
-            </strong>
-            <NumberField
-              label={`Clip ${index + 1} start (s)`}
-              min={0}
-              max={LIMITS.seconds - clip.out}
-              step={0.01}
-              value={clip.start}
-              onChange={(start) => update({ start })}
-            />
-            <NumberField
-              label={`Clip ${index + 1} volume (%)`}
-              min={0}
-              max={200}
-              step={1}
-              value={clip.gain * 100}
-              onChange={(volume) => update({ gain: volume / 100 })}
-            />
-          </div>
-        );
-      })}
+        }}
+        renderDetails={(index) => {
+          const clip = clips[index];
+          const update = (settings: { start?: number; gain?: number }) => {
+            setEntries((current) => current.map((entry) =>
+              entry.clip.id === clip.id
+                ? {
+                    ...entry,
+                    customStart: settings.start ?? entry.customStart,
+                    clip: { ...entry.clip, gain: settings.gain ?? entry.clip.gain },
+                  }
+                : entry,
+            ));
+            tool.clearResult();
+          };
+          return (
+            <div className="audio-mix-row">
+              <NumberField
+                label={`Clip ${index + 1} start (s)`}
+                min={0}
+                max={LIMITS.seconds - clip.out}
+                step={0.01}
+                value={clip.start}
+                onChange={(start) => {
+                  // NumberField displays four decimals even for sample-accurate starts.
+                  if (start !== clip.start && start !== Number(clip.start.toFixed(4)))
+                    update({ start });
+                }}
+              />
+              <NumberField
+                label={`Clip ${index + 1} volume (%)`}
+                min={0}
+                max={200}
+                step={1}
+                value={clip.gain * 100}
+                onChange={(volume) => {
+                  if (volume !== clip.gain * 100) update({ gain: volume / 100 });
+                }}
+              />
+            </div>
+          );
+        }}
+      />
       <Button
         variant="primary"
         onClick={() =>

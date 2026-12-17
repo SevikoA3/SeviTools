@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Button } from "../../ui/primitives";
+import { Button, SelectField } from "../../ui/primitives";
 import { download } from "../../media/download";
 import { canShareFile, shareFile } from "../../media/share-file";
 import {
@@ -12,6 +12,7 @@ import {
   type VideoToolResult,
 } from "../../media/video-tools";
 import { FileToolLayout } from "../FileToolLayout";
+import { MergeFileList, moveMergeFile } from "../MergeFileList";
 import { useFileTool } from "../useFileTool";
 import { usePreviewUrl } from "../usePreviewUrl";
 import type { ToolPageProps } from "../ToolPageProps";
@@ -81,11 +82,20 @@ export default function VideoToolPage({
   const [options, setOptions] = useState<VideoToolOptions>({});
   const [cropAspect, setCropAspect] = useState("free");
   const [shareError, setShareError] = useState("");
+  const [merge, setMerge] = useState<{
+    source: VideoSource;
+    order: number[];
+    preview: number;
+  }>();
+  const [partIndex, setPartIndex] = useState(0);
   const source = tool.source;
   const info = source?.data.info[0];
   const result = tool.result;
-  const sourcePreview = usePreviewUrl(source?.file);
-  const resultBlob = result?.outputs[0]?.blob;
+  const currentMerge = merge?.source === source?.data ? merge : undefined;
+  const order = currentMerge?.order ?? source?.data.files.map((_, index) => index) ?? [];
+  const preview = currentMerge?.preview ?? 0;
+  const sourcePreview = usePreviewUrl(source?.data.files[preview]);
+  const resultBlob = result?.outputs[partIndex]?.blob;
   const resultPreview = usePreviewUrl(resultBlob);
 
   useEffect(() => {
@@ -102,7 +112,8 @@ export default function VideoToolPage({
     );
     setCropAspect("free");
     setShareError("");
-  }, [source?.file, mode]);
+    setMerge(undefined);
+  }, [source, mode]);
 
   function update(patch: Partial<VideoToolOptions>) {
     setOptions((current) => ({ ...current, ...patch }));
@@ -110,6 +121,7 @@ export default function VideoToolPage({
   }
 
   function process() {
+    setPartIndex(0);
     tool.process((_, data, signal) => {
       if (mode === "inspect") throw new Error("Choose a processing tool.");
       const selectedOptions =
@@ -119,7 +131,7 @@ export default function VideoToolPage({
             ? { ...options, targetMiB: options.targetMiB ?? 10 }
             : options;
       return runVideoTool(
-        data.files,
+        multiple ? order.map((index) => data.files[index]) : data.files,
         mode as VideoToolMode,
         selectedOptions,
         signal,
@@ -197,11 +209,26 @@ export default function VideoToolPage({
                 aria-label="Videos to merge"
               >
                 <h2>Merge order</h2>
-                <ol>
-                  {source.data.files.map((file, index) => (
-                    <li key={index + ":" + file.name}>{file.name}</li>
-                  ))}
-                </ol>
+                <MergeFileList
+                  files={order.map((index) => ({
+                    id: index,
+                    name: source.data.files[index].name,
+                    duration: source.data.info[index].duration,
+                  }))}
+                  selectedIndex={order.indexOf(preview)}
+                  disabled={tool.busy}
+                  onSelect={(index) =>
+                    setMerge({ source: source.data, order, preview: order[index] })
+                  }
+                  onMove={(from, to) => {
+                    setMerge({
+                      source: source.data,
+                      order: moveMergeFile(order, from, to),
+                      preview,
+                    });
+                    tool.clearResult();
+                  }}
+                />
               </section>
             )}
             <VideoToolSettings
@@ -222,8 +249,20 @@ export default function VideoToolPage({
           aria-label="Processed video output"
         >
           <h2>{result.outputs.length === 1 ? "Output" : "Video parts"}</h2>
+          {result.outputs.length > 1 && (
+            <SelectField
+              label="Preview video part"
+              value={String(partIndex)}
+              options={result.outputs.map((output, index) => ({
+                value: String(index),
+                label: output.name,
+              }))}
+              onChange={(index) => setPartIndex(Number(index))}
+            />
+          )}
           {resultPreview && resultBlob?.type.startsWith("video/") && (
             <video
+              key={resultPreview}
               className="file-tool-preview"
               src={resultPreview}
               controls

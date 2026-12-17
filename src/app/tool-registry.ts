@@ -3,6 +3,7 @@ import {
   Crop,
   Scissors,
   AudioLines,
+  Music2,
   ArrowLeftRight,
   Minimize2,
   ScanLine,
@@ -127,6 +128,17 @@ export const tools = [
     description: "Save a source frame at the selected timestamp.",
     format: "PNG / JPEG",
     icon: ScanLine,
+  },
+  {
+    id: "add-audio-to-video",
+    Page: lazy(() => import("../tools/video/soundtrack/VideoSoundtrackPage")),
+    kind: "video",
+    label: "Add audio to video",
+    hint: "One video and one audio file on a timeline",
+    description:
+      "Preview added audio and keep or mute the video's original sound.",
+    format: "MP4 / WEBM · CODEC CHECKED",
+    icon: Music2,
   },
   {
     id: "remove-video-audio",
